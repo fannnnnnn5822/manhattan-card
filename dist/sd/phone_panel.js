@@ -9535,6 +9535,11 @@
       '<button class="sb-abtn" id="sbnyc-cfg-save" style="flex:1;">💾 保存</button>' +
       '<button class="sb-abtn" id="sbnyc-cfg-clear" style="flex:1;">' + sbIcon('trash', 14) + ' 清除</button></div>';
     h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">填了独立 API 后，私信生成完全不占主 API 的每分钟限额，也不再限速排队。Key 只存这台浏览器本地，不进聊天文件。</div>';
+    // 🔁 11-27 独立 API 失败时转不转主 API（Nozey：主 API 接的 4a，不想被手机吃掉）；默认转，键 sbnyc_api_fallback='0' 才算关，dm_generator 的 indepFailed 读它
+    var fbOn = true;
+    try { fbOn = VIEW.localStorage.getItem('sbnyc_api_fallback') !== '0'; } catch (e) {}
+    h += '<div style="display:flex;margin:4px 14px 6px;"><button class="sb-abtn" id="sbnyc-fallback-toggle" style="flex:1;">🔁 失败转主API：' + (fbOn ? '开（点我关）' : '关（点我开）') + '</button></div>';
+    h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">独立 API 出错时，手机会改用酒馆正文那个主 API 再生成一次。主 API 接的是好模型、不想让手机占它的额度，就关掉：关了之后独立 API 失败只报错，等你自己再点。</div>';
     // 🛡️ 防豆包软回避（2026-11-08）：开着时手机里所有 AI 生成的 system 最前面加一段破限（dm_generator 的 ANTI_SOFT_REFUSE），正文不动
     var antiSoftOn = false;
     try { antiSoftOn = VIEW.localStorage.getItem('sbnyc_anti_soft') === '1'; } catch (e) {}
@@ -9828,6 +9833,15 @@
       toast('success', '📅 起始日期已更新为 ' + val + '（已锁定）');
     });
     // 税务开关（UWU）
+    // 🔁 失败转主API：同样就地改按钮字，不重画设置页
+    var fbToggle = chatEl.querySelector('#sbnyc-fallback-toggle');
+    if (fbToggle) fbToggle.addEventListener('click', function () {
+      var curF = true;
+      try { curF = VIEW.localStorage.getItem('sbnyc_api_fallback') !== '0'; } catch (e) {}
+      try { VIEW.localStorage.setItem('sbnyc_api_fallback', curF ? '0' : '1'); } catch (e) {}
+      fbToggle.textContent = '🔁 失败转主API：' + (curF ? '关（点我开）' : '开（点我关）');
+      toast('info', curF ? '🔁 已关：独立API失败只报错，不再动主API' : '🔁 已开：独立API失败时会改用主API再生成');
+    });
     // 🛡️ 防豆包软回避：就地改按钮字，不重画设置页（上面 API 地址/Key 没保存的输入不丢）
     var antiSoftToggle = chatEl.querySelector('#sbnyc-antisoft-toggle');
     if (antiSoftToggle) antiSoftToggle.addEventListener('click', function () {

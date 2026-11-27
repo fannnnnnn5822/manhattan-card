@@ -1696,6 +1696,17 @@ function lsGet(k) {
     return store.getItem(k);
   } catch (e) { return null; }
 }
+// ── 11-27 独立 API 失败时要不要转主 API（手机设置里的开关，默认转＝老行为）──
+// 玩家（Nozey）：主 API 接的是 4a，不想被手机吃掉额度。关掉后独立 API 一失败就报错停下，主 API 一次都不碰。
+// 所有 callIndependent 的 catch 都过这里：转＝返回 null 让下面走主 API（loud 的那几处顺便弹通知，告诉玩家能关）；不转＝直接抛，整次生成停下。
+var API_FALLBACK_LS = 'sbnyc_api_fallback';
+function apiFallbackOn() { return lsGet(API_FALLBACK_LS) !== '0'; }
+function indepFailed(e, loud) {
+  var em = (e && e.message) || e;
+  if (!apiFallbackOn()) throw new Error('独立API失败(' + em + ')，没转主API（⚙️手机设置里关了「失败转主API」）');
+  if (loud) notifyFail('独立API失败(' + em + ')，已转主API。不想占主API的话，去⚙️手机设置关掉「失败转主API」');
+  return null;
+}
 // ══ 🛡️ 防豆包软回避（2026-11-08）══
 // 火山豆包写 NSFW 不报错不截断，但会把露骨部分绕过去（跳时间、拉灯、换比喻）。手机设置里开关 sbnyc_anti_soft='1' 时，
 // 手机里所有 AI 生成（私信/群聊/通话/日历/暮星/导入起草…）的 system 最前面加这一段；不开一切照旧。正文（酒馆主聊天）不动。
@@ -2062,8 +2073,7 @@ async function generateGroupOnce(sb, plot, n, reason, strict, groupName, plan) {
       raw = await callIndependent(cfg, ordered, instr);
       try { eventEmit('sb_status', '🔌 独立API已响应'); } catch (e) {}
     } catch (e) {
-      notifyFail('独立API失败(' + ((e && e.message) || e) + ')，回退主API');
-      raw = null;
+      raw = indepFailed(e, true);
     }
   }
   if (raw == null) {
@@ -2303,8 +2313,7 @@ async function generateOnce(sb, plot, n, reason, strict, group, plan, targets) {
       raw = await callIndependent(cfg, ordered, instr);   // 不限 token：多人一起回也不截断
       try { eventEmit('sb_status', '🔌 独立API已响应'); } catch (e) {}
     } catch (e) {
-      notifyFail('独立API失败(' + ((e && e.message) || e) + ')，回退主API');
-      raw = null;
+      raw = indepFailed(e, true);
     }
   }
   if (raw == null) {
@@ -3901,7 +3910,7 @@ async function ensurePlaylist() {
     var instr = '输出16行，每行一首，格式严格为：艺人 — 歌名。真实歌曲和虚构歌曲混着来都行，但要像真的。不要编号、引号、解释或任何其他文字。';
     var raw = null;
     var cfg = getApiCfg();
-    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = null; } }
+    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = indepFailed(e); } }
     if (raw == null) {
       await waitForSlot();
       raw = await phoneGenRaw({ user_input: instr, should_silence: true, max_chat_history: 0, ordered_prompts: [{ role: 'system', content: sys }] });
@@ -4081,7 +4090,7 @@ async function generateMagOnce(sb, plot, strict, onlyKeys) {
   var cfg = getApiCfg();
   if (cfg) {
     try { raw = await callIndependent(cfg, ordered, instr); }   // 会刊内容多，不限 token 防截断
-    catch (e) { notifyFail('独立API失败(' + ((e && e.message) || e) + ')，回退主API'); raw = null; }
+    catch (e) { raw = indepFailed(e, true); }
   }
   if (raw == null) {
     await waitForSlot();
@@ -4146,7 +4155,7 @@ async function handleTranslate(p) {
     var sys = '把下面这条手机私信忠实翻译成中文。人名/地名/品牌保留英文。只输出译文，不要任何其他文字。';
     var raw = null;
     var cfg = getApiCfg();
-    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], m.content, 2000); } catch (e) { raw = null; } }
+    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], m.content, 2000); } catch (e) { raw = indepFailed(e); } }
     if (raw == null) {
       await waitForSlot();
       raw = await phoneGenRaw({ user_input: m.content, should_silence: true, max_chat_history: 0, ordered_prompts: [{ role: 'system', content: sys }] });
@@ -4161,7 +4170,7 @@ async function handleTranslate(p) {
     try { eventEmit('sb_updated'); } catch (e) {}
   } catch (e) {
     var em = String((e && e.message) || e);
-    notifyFail(/Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再点，或去⚙️给手机配独立API' : '翻译出错: ' + em);
+    notifyFail(!/独立API/.test(em) && /Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再点，或去⚙️给手机配独立API' : '翻译出错: ' + em);
   }
 }
 // ── 玩家帖子评论区（招聘版自荐帖 + 八卦版吐槽帖）：玩家挂了帖，圈内网友来评论（调戏/毒舌/抖机灵，帖子再水也有人接梗） ──
@@ -4208,7 +4217,7 @@ async function handleAdComments(p) {
     }
     var raw = null;
     var cfg = getApiCfg();
-    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = null; } }
+    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = indepFailed(e); } }
     if (raw == null) {
       await waitForSlot();
       raw = await phoneGenRaw({ user_input: instr, should_silence: true, max_chat_history: 0, ordered_prompts: [{ role: 'system', content: sys }] });
@@ -4218,7 +4227,7 @@ async function handleAdComments(p) {
       // 2026-10-12 体检：重试也走主调用同一条路（先独立 API，失败再回退 generateRaw）——以前重试直接打主 API，绕过了独立 API
       var instr2 = '【再次强调：只输出 昵称|评论 格式的行，绝不写任何别的】\n' + instr;
       raw = null;
-      if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr2); } catch (e) { raw = null; } }
+      if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr2); } catch (e) { raw = indepFailed(e); } }
       if (raw == null) {
         await waitForSlot();
         raw = await phoneGenRaw({ user_input: instr2, should_silence: true, max_chat_history: 0, ordered_prompts: [{ role: 'system', content: sys }] });
@@ -4243,7 +4252,7 @@ async function handleAdComments(p) {
     console.log('[SD-S v4] ad comments generated: ' + cmts.length);
   } catch (e) {
     var em = String((e && e.message) || e);
-    notifyFail(/Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再点💬，或去⚙️给手机配独立API' : '评论区生成出错: ' + em);
+    notifyFail(!/独立API/.test(em) && /Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再点💬，或去⚙️给手机配独立API' : '评论区生成出错: ' + em);
   } finally { _cmtBusy = false; }
 }
 
@@ -4335,7 +4344,7 @@ eventOn('sb_request_academic', async function () {
     var sys = '你是一个游戏行程整理器。只输出指定格式，不要解释。';
     var raw = null;
     var cfg = getApiCfg();
-    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = null; } }
+    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = indepFailed(e); } }
     if (raw == null) {
       await waitForSlot();
       raw = await phoneGenRaw({ user_input: instr, should_silence: true, max_chat_history: 0, ordered_prompts: [{ role: 'system', content: sys }] });
@@ -4386,7 +4395,7 @@ eventOn('sb_request_academic', async function () {
     }
   } catch (e) {
     console.warn('[SD-S v4] schedule gen failed', e);
-    try { eventEmit('sb_dm_failed', '行程生成失败'); } catch (e2) {}
+    try { eventEmit('sb_dm_failed', '行程生成失败：' + ((e && e.message) || e)); } catch (e2) {}
   }
 });
 
@@ -4401,7 +4410,7 @@ eventOn('sb_request_tax_questions', async function () {
     var sys = '你是美国税务知识问答生成器。只输出指定格式。';
     var raw = null;
     var cfg = getApiCfg();
-    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = null; } }
+    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], instr); } catch (e) { raw = indepFailed(e); } }
     if (raw == null) {
       await waitForSlot();
       raw = await phoneGenRaw({ user_input: instr, should_silence: true, max_chat_history: 0, ordered_prompts: [{ role: 'system', content: sys }] });
@@ -4430,7 +4439,7 @@ eventOn('sb_request_tax_questions', async function () {
     }
   } catch (e) {
     console.warn('[SD-S v4] tax questions gen failed', e);
-    try { eventEmit('sb_dm_failed', '税务题目生成失败'); } catch (e2) {}
+    try { eventEmit('sb_dm_failed', '税务题目生成失败：' + ((e && e.message) || e)); } catch (e2) {}
   }
 });
 
@@ -5205,7 +5214,7 @@ async function handleCall(p) {
     var cfg = getApiCfg();
     if (cfg) {
       try { raw = await callIndependent(cfg, ordered, instr); }
-      catch (e) { notifyFail('独立API失败(' + ((e && e.message) || e) + ')，回退主API'); raw = null; }
+      catch (e) { raw = indepFailed(e, true); }
     }
     if (raw == null) {
       // 通话不走手机的每分钟限速（Fan 10-12：人在电话那头干等不行）——拨号、每一轮说话都直接发；只有挂断后的纪要在后台排队
@@ -5309,7 +5318,7 @@ async function handleVesperDraft(p) {
     var cfg = getApiCfg();
     if (cfg) {
       try { raw = await callIndependent(cfg, ordered, pr.instr); }   // 不传 max_tokens
-      catch (e) { notifyFail('独立API失败(' + ((e && e.message) || e) + ')，回退主API'); raw = null; }
+      catch (e) { raw = indepFailed(e, true); }
     }
     if (raw == null) {
       await waitForSlot();
@@ -5323,7 +5332,7 @@ async function handleVesperDraft(p) {
   } catch (e) {
     var em = String((e && e.message) || e);
     console.warn('[SD-S v4] vesper draft failed', e);
-    fail('error', /Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再点，或去⚙️给手机配独立API' : em);
+    fail('error', !/独立API/.test(em) && /Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再点，或去⚙️给手机配独立API' : em);
   } finally { _vesperBusy = false; }
 }
 eventOn('sd_request_vesper_draft', handleVesperDraft);
