@@ -118,6 +118,15 @@
     // ✦ Club Vesper 暮星俱乐部：一颗四角的小星（暮星＝黄昏第一颗亮起来的那颗），旁边一个小点
     star: '<path d="M11 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z"/><circle cx="18.6" cy="18.4" r="1.3"/>',
     more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',   // ✦ 暮星对话页右上角的「更多」
+    // 🃏 交友 app（SW_APP）：一叠卡片（后面那张只露出右上角）+ 前面那张里一颗小心；下面几个是交友 app 页上的按键和小图标
+    swipe: '<rect x="4" y="7" width="12" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2"/><path d="M10 17.3c-1.9-1.2-3-2.3-3-3.6a1.6 1.6 0 0 1 3-.9 1.6 1.6 0 0 1 3 .9c0 1.3-1.1 2.4-3 3.6z"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    x: '<line x1="6.5" y1="6.5" x2="17.5" y2="17.5"/><line x1="17.5" y1="6.5" x2="6.5" y2="17.5"/>',
+    star5: '<path d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.7l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>',
+    heart: '<path d="M12 20s-7.6-4.5-7.6-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.6 2.5C19.6 15.5 12 20 12 20z"/>',
+    brief: '<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5"/><line x1="3.5" y1="12.5" x2="20.5" y2="12.5"/>',
+    cash: '<rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.6"/><line x1="6.5" y1="9.5" x2="6.5" y2="9.6"/><line x1="17.5" y1="14.4" x2="17.5" y2="14.5"/>',
+    up: '<polyline points="7 14.5 12 9.5 17 14.5"/>',
   };
   function sbIcon(name, px) {
     var d = SB_ICONS[name] || SB_ICONS.group;
@@ -6304,6 +6313,108 @@
     '#sbnyc-panel .sb-vs button.vs-unblk[disabled]{opacity:.55;cursor:default;}',
     '#sbnyc-panel .sb-vs-set .sb-vs-quit{display:block;margin-top:8px;padding-top:7px;border-top:.5px dashed var(--line);}',
     '#sbnyc-panel .sb-vs-set .sb-vs-quit button{background:none;border:none;box-shadow:none;padding:2px 0;margin:0;color:var(--red);-webkit-text-fill-color:var(--red);font-size:12px;cursor:pointer;font-family:var(--font-sans);text-decoration:underline;text-underline-offset:3px;}',
+    // ── 🃏 交友 app（SW_APP，2026-11-28）：满幅卡片叠、底部暗渐变上压名字年龄、标签胶囊、拖动转角 + LIKE/NOPE 印章、圆形操作键、配上了那层、空牌堆雷达 ──
+    // 卡片本身是「照片」，白天夜里一个样；页底、按键、点开后的主页跟着面板的纸色变量走
+    '#sbnyc-panel .sw-page{--sw-like:#2fa97b;--sw-nope:#df5670;--sw-super:#3a8bdb;--sw-undo:#cf9c3a;flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:linear-gradient(180deg,var(--paper-2),var(--paper));}',
+    '#sbnyc-panel.night .sw-page{--sw-like:#4cc493;--sw-nope:#ee6f87;--sw-super:#5ba3ee;--sw-undo:#ddb35a;}',
+    '#sbnyc-panel .sw-deck{position:relative;flex:1;min-height:0;margin:12px 12px 0;}',
+    '#sbnyc-panel .sw-card{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:#1c1d24;box-shadow:0 12px 30px rgba(20,24,36,.24),0 1px 3px rgba(20,24,36,.2);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;cursor:grab;transform-origin:50% 85%;will-change:transform;}',
+    '#sbnyc-panel .sw-card:active{cursor:grabbing;}',
+    '#sbnyc-panel .sw-card.next{transform:translateY(12px) scale(.94);pointer-events:none;}',
+    '#sbnyc-panel .sw-card.third{transform:translateY(24px) scale(.88);opacity:.55;pointer-events:none;}',
+    '#sbnyc-panel .sw-top{position:absolute;inset:0;}',
+    '#sbnyc-panel .sw-ph{position:absolute;inset:0;overflow:hidden;}',
+    '#sbnyc-panel .sw-ring{position:absolute;left:50%;top:36%;width:232px;height:232px;margin:-116px 0 0 -116px;border-radius:50%;border:1px solid rgba(255,255,255,.2);box-shadow:0 0 0 22px rgba(255,255,255,.035),0 0 0 23px rgba(255,255,255,.1);}',
+    "#sbnyc-panel .sw-ini{position:absolute;left:0;right:0;top:36%;transform:translateY(-54%);text-align:center;font:italic 600 150px/1 Georgia,'Times New Roman',var(--font-cn);color:rgba(255,255,255,.88);text-shadow:0 14px 44px rgba(0,0,0,.3);pointer-events:none;}",
+    '#sbnyc-panel .sw-shade{position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,rgba(8,8,12,0),rgba(8,8,12,.38) 34%,rgba(8,8,12,.86));pointer-events:none;}',
+    '#sbnyc-panel .sw-meta{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 18px;color:#fff;}',
+    '#sbnyc-panel .sw-nm{display:flex;align-items:baseline;gap:9px;padding-right:44px;}',
+    '#sbnyc-panel .sw-nm b{font:700 27px/1.12 var(--font-sans);letter-spacing:.2px;text-shadow:0 1px 8px rgba(0,0,0,.3);word-break:break-word;}',
+    '#sbnyc-panel .sw-nm span{font:300 24px/1 var(--font-sans);flex-shrink:0;}',
+    '#sbnyc-panel .sw-line{display:flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.45;margin-top:6px;color:rgba(255,255,255,.94);}',
+    '#sbnyc-panel .sw-line .sb-ico{flex-shrink:0;margin-top:2px;opacity:.9;}',
+    '#sbnyc-panel .sw-line.offer{color:#f6dda4;}',
+    '#sbnyc-panel .sw-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}',
+    '#sbnyc-panel .sw-tags i{font-style:normal;font-size:11.5px;line-height:1;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.26);color:#fff;}',
+    '#sbnyc-panel .sw-bio{font-size:13px;line-height:1.5;margin-top:9px;color:rgba(255,255,255,.88);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}',
+    '#sbnyc-panel .sw-info{position:absolute;right:14px;top:16px;width:32px;height:32px;border-radius:50%;border:none;padding:0;background:rgba(255,255,255,.22);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .25s;}',
+    '#sbnyc-panel .sw-stamp{position:absolute;top:30px;padding:5px 12px 3px;border:4px solid;border-radius:10px;font:800 34px/1.05 var(--font-sans);letter-spacing:3px;opacity:0;pointer-events:none;z-index:3;background:rgba(255,255,255,.1);transition:opacity .12s;}',
+    '#sbnyc-panel .sw-stamp.like{left:20px;color:var(--sw-like);border-color:var(--sw-like);transform:rotate(-15deg);}',
+    '#sbnyc-panel .sw-stamp.nope{right:20px;color:var(--sw-nope);border-color:var(--sw-nope);transform:rotate(15deg);}',
+    '#sbnyc-panel .sw-stamp.super{top:auto;bottom:44%;left:50%;color:var(--sw-super);border-color:var(--sw-super);font-size:27px;white-space:nowrap;transform:translateX(-50%) rotate(-8deg);}',
+    // 点开看主页：上半截照片缩成一块，下面往下翻
+    '#sbnyc-panel .sw-card.open{overflow-y:auto;touch-action:pan-y;cursor:default;background:var(--paper-2);-webkit-overflow-scrolling:touch;}',
+    '#sbnyc-panel .sw-card.open .sw-top{position:relative;height:58%;min-height:230px;}',
+    '#sbnyc-panel .sw-card.open .sw-line.offer,#sbnyc-panel .sw-card.open .sw-meta .sw-tags,#sbnyc-panel .sw-card.open .sw-bio{display:none;}',
+    '#sbnyc-panel .sw-card.open .sw-info{transform:rotate(180deg);}',
+    '#sbnyc-panel .sw-more{display:none;padding:6px 18px 22px;color:var(--ink);}',
+    '#sbnyc-panel .sw-card.open .sw-more{display:block;}',
+    '#sbnyc-panel .sw-more .sw-h{font:600 9.5px/1 var(--font-en);letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin:16px 0 7px;}',
+    '#sbnyc-panel .sw-more .sw-p{font-family:var(--font-cn);font-size:13.5px;line-height:1.7;color:var(--ink);white-space:pre-wrap;word-break:break-word;}',
+    '#sbnyc-panel .sw-more .sw-tags i{background:var(--paper);border:.5px solid var(--gold);color:var(--ink);}',
+    '#sbnyc-panel .sw-qa{margin-top:18px;padding:15px 16px 16px;border-radius:16px;background:var(--paper);border:.5px solid var(--line);}',
+    '#sbnyc-panel .sw-qa small{display:block;font-size:11.5px;line-height:1.5;color:var(--ink-sub);margin-bottom:7px;}',
+    '#sbnyc-panel .sw-qa b{display:block;font-family:var(--font-cn);font-weight:600;font-size:16.5px;line-height:1.5;color:var(--ink);word-break:break-word;}',
+    // 圆形操作键：↺ 小 · ✕ 大 · ★ 小 · ♥ 大；往哪边拖，哪颗键就亮起来
+    '#sbnyc-panel .sw-acts{display:flex;align-items:center;justify-content:center;gap:18px;padding:14px 0 14px;flex-shrink:0;}',
+    '#sbnyc-panel button.sw-b{width:46px;height:46px;border-radius:50%;border:none;padding:0;background:var(--paper-2);box-shadow:0 5px 16px rgba(20,24,36,.13),0 0 0 .5px var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s,background .15s,color .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}',
+    '#sbnyc-panel.night button.sw-b{background:var(--paper-3);box-shadow:0 5px 16px rgba(0,0,0,.35),0 0 0 .5px var(--line);}',
+    '#sbnyc-panel button.sw-b.big{width:60px;height:60px;}',
+    '#sbnyc-panel button.sw-b:active{transform:scale(.9);}',
+    '#sbnyc-panel button.sw-b.undo{color:var(--sw-undo);}#sbnyc-panel button.sw-b.nope{color:var(--sw-nope);}#sbnyc-panel button.sw-b.super{color:var(--sw-super);}#sbnyc-panel button.sw-b.like{color:var(--sw-like);}',
+    '#sbnyc-panel button.sw-b.like svg,#sbnyc-panel button.sw-b.super svg{fill:currentColor;}',
+    '#sbnyc-panel button.sw-b.nope svg{stroke-width:2.6;}#sbnyc-panel button.sw-b.undo svg{stroke-width:2.2;}',
+    '#sbnyc-panel button.sw-b.hot{transform:scale(1.1);color:#fff;}',
+    '#sbnyc-panel button.sw-b.like.hot{background:var(--sw-like);}#sbnyc-panel button.sw-b.nope.hot{background:var(--sw-nope);}#sbnyc-panel button.sw-b.super.hot{background:var(--sw-super);}',
+    '#sbnyc-panel button.sw-b[disabled]{opacity:.32;cursor:default;box-shadow:0 0 0 .5px var(--line);}',
+    // 空牌堆：雷达一圈圈往外扩，中间是你
+    '#sbnyc-panel .sw-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 26px;}',
+    '#sbnyc-panel .sw-radar{position:relative;width:200px;height:200px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;}',
+    '#sbnyc-panel .sw-radar i{position:absolute;left:50%;top:50%;width:88px;height:88px;margin:-44px 0 0 -44px;border-radius:50%;border:1px solid var(--gold);background:radial-gradient(circle,rgba(184,153,104,.26),rgba(184,153,104,0) 70%);opacity:0;animation:swPulse 3.6s ease-out infinite;}',
+    '#sbnyc-panel .sw-radar i:nth-child(2){animation-delay:1.2s;}#sbnyc-panel .sw-radar i:nth-child(3){animation-delay:2.4s;}',
+    '#sbnyc-panel .sw-empty.busy .sw-radar i{animation-duration:1.8s;}#sbnyc-panel .sw-empty.busy .sw-radar i:nth-child(2){animation-delay:.6s;}#sbnyc-panel .sw-empty.busy .sw-radar i:nth-child(3){animation-delay:1.2s;}',
+    '@keyframes swPulse{0%{transform:scale(.95);opacity:.85;}100%{transform:scale(2.3);opacity:0;}}',
+    "#sbnyc-panel .sw-me{position:relative;width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--gold-soft),var(--gold));color:#fff;font:italic 600 36px/88px Georgia,'Times New Roman',var(--font-cn);text-align:center;box-shadow:0 0 0 5px var(--paper-2),0 10px 26px rgba(184,153,104,.42);}",
+    '#sbnyc-panel .sw-empty b{font-family:var(--font-cn);font-weight:600;font-size:15px;line-height:1.5;color:var(--ink);}',
+    '#sbnyc-panel .sw-empty small{font-size:12px;line-height:1.7;color:var(--ink-sub);margin-top:6px;max-width:250px;}',
+    '#sbnyc-panel button.sw-go{margin-top:20px;padding:11px 30px;border-radius:999px;border:none;background:linear-gradient(135deg,var(--gold-soft),var(--gold));color:#fff;-webkit-text-fill-color:#fff;font-family:var(--font-cn);font-weight:600;font-size:13.5px;letter-spacing:2px;cursor:pointer;box-shadow:0 8px 18px rgba(184,153,104,.36);}',
+    '#sbnyc-panel button.sw-go[disabled]{opacity:.6;cursor:default;box-shadow:none;}',
+    // 配上了：盖住整页的一层暗金，两颗头像斜着靠在一起
+    '#sbnyc-panel .sw-match{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 26px;text-align:center;background:radial-gradient(ellipse at 50% 34%,rgba(92,58,40,.93),rgba(12,11,16,.97) 72%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:swFade .25s ease-out;}',
+    '#sbnyc-panel .sw-hd{position:relative;z-index:6;}',
+    '#sbnyc-panel .sb-abtn.sw-entry{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;padding-left:4px;padding-right:4px;}',
+    // 键上的剩余次数 + 用完了的样子（还能点，点了出「今天的喜欢用完了」）
+    '#sbnyc-panel button.sw-b{position:relative;}',
+    '#sbnyc-panel .sw-n{position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;color:#fff;font:700 10.5px/18px var(--font-sans);font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--paper-2);}',
+    '#sbnyc-panel .sw-b.like .sw-n{background:var(--sw-like);}#sbnyc-panel .sw-b.super .sw-n{background:var(--sw-super);}',
+    '#sbnyc-panel button.sw-b.out{opacity:.45;}',
+    // 今天的喜欢用完了：页里一层暗底，中间一张卡
+    '#sbnyc-panel .sw-lim{position:absolute;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(12,12,18,.55);animation:swFade .2s ease-out;}',
+    '#sbnyc-panel .sw-lim-c{width:100%;max-width:290px;background:var(--paper-2);border-radius:22px;padding:26px 22px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);border:.5px solid var(--line);}',
+    '#sbnyc-panel .sw-lim-i{display:inline-flex;width:60px;height:60px;border-radius:50%;align-items:center;justify-content:center;color:#fff;margin-bottom:14px;}',
+    '#sbnyc-panel .sw-lim-i svg{fill:currentColor;}',
+    '#sbnyc-panel .sw-lim-i.like{background:var(--sw-like);}#sbnyc-panel .sw-lim-i.super{background:var(--sw-super);}',
+    '#sbnyc-panel .sw-lim-c b{display:block;font-family:var(--font-cn);font-weight:700;font-size:16px;color:var(--ink);}',
+    '#sbnyc-panel .sw-lim-c small{display:block;font-size:12.5px;line-height:1.7;color:var(--ink-sub);margin:8px 0 4px;}',
+    '#sbnyc-panel button.sw-mb.ok{margin:14px auto 0;border:none;background:var(--ink);color:var(--paper-2);-webkit-text-fill-color:var(--paper-2);}',
+    '#sbnyc-panel .sw-ini.cjk,#sbnyc-panel .sw-me.cjk,#sbnyc-panel .sw-av.cjk{font-style:normal;font-family:var(--font-cn);font-weight:700;}',
+    "#sbnyc-panel .sw-mk{font:italic 400 15px/1 Georgia,'Times New Roman',serif;letter-spacing:6px;color:rgba(246,221,164,.75);text-transform:lowercase;}",
+    '#sbnyc-panel .sw-mt{font-family:var(--font-cn);font-weight:800;font-size:46px;line-height:1.2;letter-spacing:8px;margin:10px 0 0 8px;background:linear-gradient(120deg,#f6dca0,#eaa8bb 55%,#f6dca0);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:swPop .5s cubic-bezier(.2,1.5,.4,1);}',
+    '#sbnyc-panel .sw-ms{font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.86);margin-top:8px;}',
+    '#sbnyc-panel .sw-avs{display:flex;justify-content:center;margin:28px 0 20px;}',
+    "#sbnyc-panel .sw-av{position:relative;width:104px;height:104px;border-radius:50%;border:3px solid #fff;box-shadow:0 12px 32px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font:italic 600 42px/1 Georgia,'Times New Roman',var(--font-cn);color:#fff;}",
+    '#sbnyc-panel .sw-av.me{background:linear-gradient(135deg,#e6c98f,#b89968);transform:rotate(-8deg) translateX(10px);animation:swInL .55s cubic-bezier(.2,1.2,.4,1);}',
+    '#sbnyc-panel .sw-av.them{transform:rotate(8deg) translateX(-10px);animation:swInR .55s cubic-bezier(.2,1.2,.4,1);}',
+    '#sbnyc-panel .sw-av-st{position:absolute;right:-4px;bottom:2px;width:30px;height:30px;border-radius:50%;background:#3a8bdb;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;}',
+    '#sbnyc-panel .sw-av-st svg{fill:currentColor;}',
+    '#sbnyc-panel .sw-mh{font-size:12px;color:rgba(255,255,255,.6);margin-bottom:18px;letter-spacing:.5px;}',
+    '#sbnyc-panel button.sw-mb{display:block;width:100%;max-width:250px;margin-top:10px;padding:13px 10px;border-radius:999px;font-family:var(--font-cn);font-weight:600;font-size:14px;letter-spacing:2px;cursor:pointer;}',
+    '#sbnyc-panel button.sw-mb.go{border:none;background:linear-gradient(120deg,#ecc987,#de93aa);color:#2a1814;-webkit-text-fill-color:#2a1814;box-shadow:0 8px 22px rgba(222,147,170,.3);}',
+    '#sbnyc-panel button.sw-mb.keep{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;-webkit-text-fill-color:#fff;}',
+    '@keyframes swFade{from{opacity:0;}to{opacity:1;}}',
+    '@keyframes swPop{0%{transform:scale(.5);opacity:0;}100%{transform:scale(1);opacity:1;}}',
+    '@keyframes swInL{from{transform:rotate(-8deg) translateX(-90px);opacity:0;}to{transform:rotate(-8deg) translateX(10px);opacity:1;}}',
+    '@keyframes swInR{from{transform:rotate(8deg) translateX(90px);opacity:0;}to{transform:rotate(8deg) translateX(-10px);opacity:1;}}',
   ].join('\n');
 
   // ── 挂载（先拆旧的，脚本重载/换聊天时不留双份） ──
@@ -6354,6 +6465,9 @@
   var state = null;
   var currentChatName = null;
   var currentPage = null;   // 'forum' | 'board:xx' | 'elite' | 'settings'（chatEl 上开着的非聊天页）
+  // 🃏 交友 app（SW_APP）的界面状态（只在内存里；牌堆、划过的记录、今天的额度在 sb.swipe）：busy＝在等这一批主页；open＝点开看主页的那张卡；match＝配对成功的那层；
+  // anim/drag＝卡片在飞/在手里（这时不重画）；back＝撤回的那张从哪边飞回来；fresh＝新的一批到了还没看（入口上一个小红点）；lim＝「今天的喜欢用完了」那层
+  var _sw = { busy: false, open: '', match: null, anim: false, drag: false, dragEnd: 0, back: '', fresh: false, to: 0, lim: '' };
 
   // ── 灵动岛：平时滚动 User 正在听的歌，有事件时让位给状态文字 ──
   // 歌单由 AI 生成（dm_generator 的 sb_request_playlist，存 sb.playlist，一个聊天生成一次）。
@@ -6620,11 +6734,16 @@
   }
   function renderActions() {
     var hasToy = Object.keys(toysOf().gifts).length > 0;
-    var vsBtn = '<button class="sb-abtn' + (vesperOn() ? '' : ' vs-entry-off') + '" data-act="vesper" title="Club Vesper · 暮星俱乐部">' + sbIcon('star', 14) + ' 暮星' + (vesperOn() && vesperUnread() > 0 ? '<i class="vs-dot"></i>' : '') + '</button>';
+    var q4 = 'flex:0 0 calc((100% - 18px) / 4);';
+    // 🃏 交友 app 坐在原来暮星那一格（第二排第四格；遥控也在时挪到第三排第一格）。名字长（SugarSwipe™）时第二排多占一点宽、第三排占两格，不然字被截掉
+    var swLong = String(SW_APP).length > 4;
+    function swBtn(st) { return '<button class="sb-abtn sw-entry" data-act="swipe"' + (st ? ' style="' + st + '"' : '') + ' title="' + esc(SW_APP) + ' · 附近的人">' + sbIcon('swipe', 14) + ' ' + esc(SW_APP) + (_sw && _sw.fresh ? '<i class="vs-dot"></i>' : '') + '</button>'; }
+    // ✦ 暮星：设置里开关关着就整个不画（2026-11-28；原来是常驻灰着＝刀16）；开着时排在交友 app 后面
+    var vsBtn = vesperOn() ? '<button class="sb-abtn" data-act="vesper" style="' + q4 + '" title="Club Vesper · 暮星俱乐部">' + sbIcon('star', 14) + ' 暮星' + (vesperUnread() > 0 ? '<i class="vs-dot"></i>' : '') + '</button>' : '';
+    var row3 = (hasToy ? swBtn(swLong ? 'flex:0 0 calc((100% - 6px) / 2);' : q4) : '') + vsBtn;
     return '<div class="sb-actions"><button class="sb-abtn" data-act="refresh">' + sbIcon('refresh', 14) + ' 刷新</button><button class="sb-abtn" data-act="forum">🌐 论坛</button><button class="sb-abtn" data-act="elite">✦ Elite</button><button class="sb-abtn" data-act="closet">👗 衣橱</button></div>' +
-      '<div class="sb-actions"><button class="sb-abtn" data-act="calendar">📅 日历</button><button class="sb-abtn" data-act="trans">💳 流水</button><button class="sb-abtn" data-act="music">🎵 音乐</button>' + (Object.keys(toysOf().gifts).length ? '<button class="sb-abtn' + (TK.live ? ' tk-on' : '') + '" data-act="remote">' + sbIcon('toy', 14) + ' 遥控</button>' : '') +
-      (!hasToy ? vsBtn : '') + '</div>' +   // 第二行（UWU 的三个新页面）；✦ 暮星入口常驻（刀16：开关关着时灰着，点了只提示）
-      (hasToy ? '<div class="sb-actions">' + vsBtn.replace('data-act="vesper"', 'data-act="vesper" style="flex:0 0 calc((100% - 18px) / 4);"') + '</div>' : '');   // 遥控也在时一排五个会把「日历」挤成两行 → 暮星另起一排，宽度和上面一格对齐
+      '<div class="sb-actions"><button class="sb-abtn" data-act="calendar">📅 日历</button><button class="sb-abtn" data-act="trans">💳 流水</button><button class="sb-abtn" data-act="music">🎵 音乐</button>' + (hasToy ? '<button class="sb-abtn' + (TK.live ? ' tk-on' : '') + '" data-act="remote">' + sbIcon('toy', 14) + ' 遥控</button>' : swBtn(swLong ? 'flex:2.2 1 0;' : '')) + '</div>' +
+      (row3 ? '<div class="sb-actions">' + row3 + '</div>' : '');
   }
   function renderDMList(npcs) {
     var entries = []; for (var n in npcs) { if (!npcs.hasOwnProperty(n)) continue; var npc = npcs[n]; if (!npc.unlocked && !npc.persistent && (npc.unread || 0) <= 0 && !npc.engaged) continue; if (npc.muted && !(npc.dm_history && npc.dm_history.length) && (npc.unread || 0) <= 0 && !npc.engaged) continue; entries.push(npc); }
@@ -6646,7 +6765,7 @@
       var avaH = seRow ? '✦' : (npc.isGroup ? sbIcon(npc.anon ? 'mask' : 'group', 18) : esc((npc.name.replace(/[^A-Za-z一-鿿]/g, '')[0] || '\xB7').toUpperCase()));
       var ur = npc.unread > 0 ? ' unread' : '';
       var quiet = !!(npc.isGroup && npc.dnd);
-      h += '<div class="sb-dmrow' + ur + (quiet ? ' quiet' : '') + (seRow ? ' se' : '') + (npc.pinned ? ' pinned' : '') + '" data-name="' + esc(npc.name) + '" data-npc="' + esc(npc.name) + '" data-kind="' + npcKind(npc.name, npc) + '"><span class="sb-ava">' + avaH + '</span><div class="sb-dmbody"><div class="sb-dmtop"><b>' + esc(npc.name) + (npc.pinned ? ' <span class="sb-mk-pin">' + sbIcon('pin', 11) + '</span>' : '') + (quiet ? ' <span class="sb-dnd-ic">' + sbIcon('bellOff', 11) + '</span>' : '') + '</b><em>' + esc(npc.last_contact || '') + '</em></div>';
+      h += '<div class="sb-dmrow' + ur + (quiet ? ' quiet' : '') + (seRow ? ' se' : '') + (npc.pinned ? ' pinned' : '') + '" data-name="' + esc(npc.name) + '" data-npc="' + esc(npc.name) + '" data-kind="' + npcKind(npc.name, npc) + '"><span class="sb-ava"' + (npc.swp && !npc.isGroup ? ' style="' + swArt(npc.swSeed || npc.name, true) + 'color:#fff;border-color:transparent;"' : '') + '>' + avaH + '</span><div class="sb-dmbody"><div class="sb-dmtop"><b>' + esc(npc.name) + (npc.pinned ? ' <span class="sb-mk-pin">' + sbIcon('pin', 11) + '</span>' : '') + (quiet ? ' <span class="sb-dnd-ic">' + sbIcon('bellOff', 11) + '</span>' : '') + '</b><em>' + esc(npc.last_contact || '') + '</em></div>';
       var tagsR = npc.isGroup
         ? (npc.anon ? '匿名' : ((npc.members || []).length + ' 人'))
         : (npc.archetype || '') + (npc.blocked ? (npc.archetype ? ' · ' : '') + '⛔ 已拉黑你' : '');
@@ -6783,6 +6902,7 @@
       else if (a === 'remote') openRemote();
       else if (a === 'vesper') { if (vesperOn()) openVesper(); else toast('info', '门锁着。去设置最底下把开关拨开。'); }   // 刀16：关着只提示，不发任何请求   // ✦ 编辑到一半离开（或起草在页外回来）的，回来接着编
       else if (a === 'music') openMusic();
+      else if (a === 'swipe') openSwipe();
     }); })(btns[j]); }
     // 行程 todolist：⭕/✅打勾切换、点文字编辑、✕直接删（都不弹确认，误删了让TA重加——手机上确认框比误删烦）
     var chks = root.querySelectorAll('.sb-schk');
@@ -7144,6 +7264,7 @@
     else if (currentPage === 'calendar') openCalendar();
     else if (currentPage === 'transactions') openTransactions();
     else if (currentPage === 'remote') openRemote();   // 🎛 他开/关/送了 → 遥控页跟着变
+    else if (currentPage === 'swipe') { if (!_sw.drag && !_sw.anim) openSwipe(); }   // 🃏 正在拖/卡片在飞的时候不重画（会把手里那张卡打回原位）
     else if (currentPage === 'vesper') { if (!_ves.editing) openVesper(); }   // ✦ 编辑框开着时不重画（会冲掉正在打的字）
     else if (currentPage && currentPage.indexOf('vesper:line:') === 0) openVesperLine(currentPage.slice(12));   // ✦ 和真人的对话页（输入框里的字会原样放回）
     else if (currentPage === 'vesper:ask') {}   // ✦ 正在写第一句：不重画
@@ -7368,6 +7489,357 @@
       })(rows[j]);
     }
   }
+
+  // ══ 🃏 交友 app（2026-11-28）：同城交友 app，一叠主页左右划 ══
+  // 一次请求写 6 张主页（dm_generator 的 sb_request_swipe）；牌堆和划过的记录存 sb.swipe，重开手机、刷新页面都不重新生成（每一批都是玩家的一次调用）。
+  // 每张主页带一个藏着的 match（生成时定，大多数会配上）。右滑 / 超级喜欢 + 配上 → 进通讯录（整份主页当 bio）→ TA 先发第一条私信
+  // （sb_request_dm 点名 TA，和论坛评论区来的人同一条路：生成器把 bio 原样喂给私信副轨）。没配上：什么都不发生，卡片离开。
+  // ↺ 撤回上一张不花钱；配上了的撤不回（人已经进了私信）。
+  var SW_APP = 'SugarSwipe™';   // app 叫什么只改这一行：首页入口、页头、配对来路、私信请求、生成器提示词、统计说明都读它
+  var SW_APP_EN = '';           // 页头第二行的英文副名（名字本身是中文的卡才用）
+  var SW_STAT_CARD = 'nyc';     // 匿名统计表里这张卡记成什么（nyc / classic / sd）
+  var SW_DAY_LIKES = 5;         // 每个剧情日能点几个 ♥（✕ 不限；撤回一张喜欢＝还回一个）。稀缺才让每一下有分量，而且配上一个就多一个会发私信的联系人
+  var SW_DAY_SUPERS = 1;        // 每个剧情日能点几个 ★
+  var SW_HIST_MAX = 60;   // 划过的记录留多少条（存档条数上限，不是喂模型的料）
+  var SW_COPY = {
+    sub: 'New York · 附近',
+    app: '纽约的同城交友 app，sugar 圈的人拿它找对象',
+    me: 'User（一个在纽约的 sugar baby）',
+    uP: '她',            // User 的代词（第一条私信的请求里用）
+    offerH: '他开的条件',
+    firstT: '看看附近都有谁', firstS: '一次刷出 6 个人。右滑喜欢，左滑跳过，点星星是超级喜欢——对方会知道。',
+    emptyT: '附近暂时没有新的人了', emptyS: '再刷一批，看看还有谁',
+    busyT: '正在找附近的人…', busyS: '一次刷 6 个人，要等一小会儿',
+    match: '你和 {n} 互相喜欢', matchSup: '你点的超级喜欢，{n} 收到了，也喜欢你',
+    limT: { R: '今天的喜欢用完了', S: '今天的超级喜欢用完了' },
+    limS: '每天 ' + SW_DAY_LIKES + ' 个喜欢、' + SW_DAY_SUPERS + ' 个超级喜欢，故事走到下一天就恢复。不喜欢的照样可以左滑。',
+  };
+  function swData() { var s = state && state.swipe; return (s && typeof s === 'object') ? s : {}; }
+  function swDeck() { var d = swData().deck; return Array.isArray(d) ? d.filter(function (x) { return x && x.id; }) : []; }
+  function swHist() { var h = swData().hist; return Array.isArray(h) ? h : []; }
+  // 每日额度按剧情日算（state.game.day，跟着正文的 [TIME:] 走），不按现实日期
+  function swDay() { return (state && state.game && state.game.day) || 1; }
+  function swQuota() { var q = swData().quota; return (q && q.day === swDay()) ? q : { day: swDay(), like: 0, sup: 0 }; }
+  function swLeft(dir) { var q = swQuota(); if (q.vip) return 99; return dir === 'S' ? Math.max(0, SW_DAY_SUPERS - (q.sup || 0)) : Math.max(0, SW_DAY_LIKES - (q.like || 0)); }
+  function swQuotaSet(dir, delta) {   // 先在镜像上算好新数，再把同一个数写进去（写的是结果不是「加一」，跑两遍也不会多扣）
+    var q = swQuota(), nq = { day: q.day, like: q.like || 0, sup: q.sup || 0 };
+    if (q.vip) nq.vip = q.vip;
+    if (dir === 'S') nq.sup = Math.max(0, nq.sup + delta); else if (dir === 'R') nq.like = Math.max(0, nq.like + delta);
+    swWrite(function (s) { s.quota = JSON.parse(JSON.stringify(nq)); });
+  }
+  // 匿名统计（swipe_stats 表）：只传 卡 + 这张是哪一类人 + 左滑/右滑/超级喜欢。不传名字、聊天、钱包，不带任何能认出人的东西。
+  // 发了就不管：表不在、断网、联机全关、设置里关了——一律静默，不挡界面
+  function swStatsOn() { try { return VIEW.localStorage.getItem('sbnyc_swstats') !== '0'; } catch (e) { return true; } }
+  function swStat(p, dir) {
+    var cat = String((p && p.cat) || '').trim().slice(0, 80);
+    if (!cat || !swStatsOn() || onlineCfg().off) return;
+    try { srvFetch('swipe_stats', { method: 'POST', prefer: 'return=minimal', body: { card: SW_STAT_CARD, category: cat, action: dir === 'S' ? 'super' : (dir === 'R' ? 'like' : 'pass') } }).catch(function () {}); } catch (e) {}
+  }
+  // 变量和镜像各跑一遍同一个改法（同 toyWrite）。改法要写成「跑两遍也一样」：按 id 删、按 id 补，不用 shift/push——镜像和变量是同一个对象时也不会删两张
+  function swWrite(fn) {
+    if (state) { if (!state.swipe || typeof state.swipe !== 'object') state.swipe = {}; fn(state.swipe); }
+    return SBupdate(function (v) { if (!v.sb) return v; if (!v.sb.swipe || typeof v.sb.swipe !== 'object') v.sb.swipe = {}; fn(v.sb.swipe); return v; });
+  }
+  // 照片位：没有真照片，按名字种一张——两色渐变（挑过的配色对，不出土色）+ 两团光 + 一层细纹理，正中一个大首字（和通讯录头像同一个取字法）
+  var SW_PAL = [[340, 18], [282, 322], [222, 262], [192, 228], [24, 352], [200, 166], [258, 300], [8, 38], [164, 204], [300, 346], [44, 14], [232, 196]];
+  function swHash(s) { var h = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function swRng(seed) { var h = swHash(seed) || 1; return function (n) { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h % n; }; }
+  function swArt(seed, plain) {
+    var r = swRng(seed), pal = SW_PAL[r(SW_PAL.length)], j = r(16) - 8;
+    var h1 = (pal[0] + j + 360) % 360, h2 = (pal[1] + j + 360) % 360, ang = 120 + r(100);
+    var gx = 18 + r(64), gy = 8 + r(34), g2x = r(100), g2y = 46 + r(40);
+    var glow = 'radial-gradient(circle at ' + gx + '% ' + gy + '%,hsla(' + ((h2 + 36) % 360) + ',78%,74%,.55),transparent 52%),' +
+      'radial-gradient(circle at ' + g2x + '% ' + g2y + '%,hsla(' + ((h1 + 340) % 360) + ',70%,62%,.34),transparent 46%),' +
+      'linear-gradient(' + ang + 'deg,hsl(' + h1 + ',44%,42%),hsl(' + h2 + ',50%,19%))';
+    if (plain) return 'background:' + glow + ';';
+    var pat = r(3);
+    var tex = pat === 0 ? 'repeating-linear-gradient(' + (100 + r(50)) + 'deg,rgba(255,255,255,.05) 0 1px,transparent 1px 7px)'
+      : (pat === 1 ? 'radial-gradient(rgba(255,255,255,.13) 1px,transparent 1.5px) 0 0/15px 15px'
+        : 'repeating-radial-gradient(circle at ' + gx + '% ' + (gy + 24) + '%,rgba(255,255,255,.05) 0 1px,transparent 1px 15px)');
+    return 'background:' + tex + ',' + glow + ';';
+  }
+  function swIni(name) { var c = String(name || '').replace(/[^A-Za-z一-鿿]/g, '')[0]; return c ? c.toUpperCase() : '\xB7'; }   // 通讯录头像同一个取字法
+  function swCjk(ch) { return /[一-鿿]/.test(ch) ? ' cjk' : ''; }   // 汉字首字不走斜体（浏览器硬拗出来的假斜体很难看）
+  function swMeIni() { return bubIni('User'); }
+  function swReplied(npc) { var h = (npc && npc.dm_history) || []; for (var i = 0; i < h.length; i++) if (h[i] && h[i].sender === 'THEM' && h[i].type !== 'system') return true; return false; }
+  function swCardHtml(p, depth) {
+    var tags = (p.tags || []).map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('');
+    var h = '<div class="sw-card ' + (depth === 0 ? 'top' : (depth === 1 ? 'next' : 'third')) + '" data-id="' + esc(p.id) + '">';
+    h += '<div class="sw-top"><div class="sw-ph" style="' + swArt(p.name) + '"><span class="sw-ring"></span><span class="sw-ini' + swCjk(swIni(p.name)) + '">' + esc(swIni(p.name)) + '</span></div><div class="sw-shade"></div>';
+    h += '<span class="sw-stamp like">LIKE</span><span class="sw-stamp nope">NOPE</span><span class="sw-stamp super">SUPER LIKE</span>';
+    h += '<div class="sw-meta"><div class="sw-nm"><b>' + esc(p.name) + '</b>' + (p.age ? '<span>' + esc(p.age) + '</span>' : '') + '</div>';
+    if (p.job) h += '<div class="sw-line">' + sbIcon('brief', 14) + '<span>' + esc(p.job) + '</span></div>';
+    if (p.offer) h += '<div class="sw-line offer">' + sbIcon('cash', 14) + '<span>' + esc(p.offer) + '</span></div>';
+    if (tags) h += '<div class="sw-tags">' + tags + '</div>';
+    if (p.bio) h += '<div class="sw-bio">' + esc(p.bio) + '</div>';
+    h += '<button class="sw-info" data-sw="I" title="看主页">' + sbIcon('up', 18) + '</button></div></div>';
+    h += '<div class="sw-more">';   // 点开以后才看得到的那一截
+    if (p.bio) h += '<div class="sw-h">关于我</div><div class="sw-p">' + esc(p.bio) + '</div>';
+    if (p.offer) h += '<div class="sw-h">' + esc(SW_COPY.offerH) + '</div><div class="sw-p">' + esc(p.offer) + '</div>';
+    if (tags) h += '<div class="sw-h">标签</div><div class="sw-tags">' + tags + '</div>';
+    if (p.q || p.a) h += '<div class="sw-qa"><small>' + esc(p.q || '') + '</small><b>' + esc(p.a || '') + '</b></div>';
+    return h + '</div></div>';
+  }
+  function swEmptyHtml(seen) {
+    var t = _sw.busy ? SW_COPY.busyT : (seen ? SW_COPY.emptyT : SW_COPY.firstT);
+    var s = _sw.busy ? SW_COPY.busyS : (seen ? SW_COPY.emptyS : SW_COPY.firstS);
+    return '<div class="sw-empty' + (_sw.busy ? ' busy' : '') + '"><div class="sw-radar"><i></i><i></i><i></i><span class="sw-me' + swCjk(swMeIni()) + '">' + esc(swMeIni()) + '</span></div>' +
+      '<b>' + esc(t) + '</b><small>' + esc(s) + '</small>' +
+      '<button class="sw-go" data-sw="go"' + (_sw.busy ? ' disabled' : '') + '>' + (_sw.busy ? '找人中…' : (seen ? '再刷一批' : '开始刷')) + '</button></div>';
+  }
+  function swMatchHtml(m) {
+    var npc = state && state.npcs && state.npcs[m.name];
+    return '<div class="sw-match"><div class="sw-mk">matched</div><div class="sw-mt">配上了</div>' +
+      '<div class="sw-ms">' + esc((m.sup ? SW_COPY.matchSup : SW_COPY.match).replace('{n}', m.name)) + '</div>' +
+      '<div class="sw-avs"><span class="sw-av me' + swCjk(swMeIni()) + '">' + esc(swMeIni()) + '</span><span class="sw-av them' + swCjk(swIni(m.seed || m.name)) + '" style="' + swArt(m.seed || m.name, true) + '">' + esc(swIni(m.seed || m.name)) +
+      (m.sup ? '<em class="sw-av-st">' + sbIcon('star5', 13) + '</em>' : '') + '</span></div>' +
+      '<div class="sw-mh">' + (swReplied(npc) ? 'TA 发来了第一条消息' : 'TA 正在给你写第一条消息…') + '</div>' +
+      '<button class="sw-mb go" data-sw="chat">发消息</button><button class="sw-mb keep" data-sw="keep">继续刷</button></div>';
+  }
+  function openSwipe() {
+    if (!state) { closeChat(); return; }
+    var keepTop = 0;
+    if (currentPage === 'swipe' && _sw.open) { var oc = chatEl.querySelector('.sw-card.top'); if (oc) keepTop = oc.scrollTop; }
+    currentPage = 'swipe'; currentChatName = null;
+    if (_sw.fresh) { _sw.fresh = false; }
+    var deck = swDeck(), hist = swHist(), last = hist[hist.length - 1];
+    var h = pageHeader(SW_APP, (SW_APP_EN ? SW_APP_EN + ' · ' : '') + SW_COPY.sub + (deck.length ? ' · 还有 ' + deck.length + ' 人' : ''), false, sbIcon('swipe', 15) + ' ').replace('class="sb-ch"', 'class="sb-ch sw-hd"');   // sw-hd：拖着的卡片从标题栏底下过
+    h += '<div class="sw-page"><div class="sw-deck">';
+    if (deck.length) { for (var i = Math.min(deck.length, 3) - 1; i >= 0; i--) h += swCardHtml(deck[i], i); }
+    else h += swEmptyHtml(hist.length > 0);
+    h += '</div>';
+    var off = deck.length ? '' : ' disabled';
+    h += '<div class="sw-acts">' +
+      '<button class="sw-b undo" data-sw="U" title="撤回上一张"' + (last && !last.m ? '' : ' disabled') + '>' + sbIcon('undo', 20) + '</button>' +
+      '<button class="sw-b nope big" data-sw="L" title="跳过"' + off + '>' + sbIcon('x', 26) + '</button>' +
+      '<button class="sw-b super' + (swLeft('S') ? '' : ' out') + '" data-sw="S" title="超级喜欢（对方会知道）"' + off + '>' + sbIcon('star5', 20) + swLeftTag('S') + '</button>' +
+      '<button class="sw-b like big' + (swLeft('R') ? '' : ' out') + '" data-sw="R" title="喜欢"' + off + '>' + sbIcon('heart', 26) + swLeftTag('R') + '</button></div>';
+    if (_sw.lim) h += swLimHtml(_sw.lim);
+    h += '</div>';
+    if (_sw.match) h += swMatchHtml(_sw.match);   // 配上了那层盖住整块屏幕（连标题栏），所以放在页外面
+    chatEl.innerHTML = h; chatEl.style.display = 'flex'; root.style.display = 'none';
+    bindPageChrome(function () { _sw.match = null; _sw.open = ''; _sw.lim = ''; closeChat(); });
+    chatEl.querySelector('.sw-page').addEventListener('click', swClick);
+    var mo = chatEl.querySelector('.sw-match'); if (mo) mo.addEventListener('click', swClick);
+    var top = chatEl.querySelector('.sw-card.top');
+    if (top) {
+      swBindDrag(top);
+      if (_sw.open && _sw.open === top.getAttribute('data-id')) { top.classList.add('open'); top.scrollTop = keepTop; } else _sw.open = '';
+      if (_sw.back) swFlyIn(top, _sw.back);
+    }
+    _sw.back = '';
+  }
+  function swClick(ev) {
+    var t = ev.target, b = t.closest ? t.closest('[data-sw]') : null;
+    if (b) {
+      if (b.disabled) return;
+      var k = b.getAttribute('data-sw');
+      if (k === 'I') { var c0 = chatEl.querySelector('.sw-card.top'); if (c0) swToggleOpen(c0); }
+      else if (k === 'U') swUndo();
+      else if (k === 'L' || k === 'R' || k === 'S') swButton(k);
+      else if (k === 'go') swAsk();
+      else if (k === 'chat') {
+        var m = _sw.match, np = m && state && state.npcs && state.npcs[m.name];
+        _sw.match = null;
+        if (np) { openChat(m.name, np); if (!swReplied(np)) showTyping(m.name); } else openSwipe();
+      } else if (k === 'keep') { _sw.match = null; var ov = chatEl.querySelector('.sw-match'); if (ov && ov.parentNode) ov.parentNode.removeChild(ov); }
+      else if (k === 'limok') { _sw.lim = ''; var lo = chatEl.querySelector('.sw-lim'); if (lo && lo.parentNode) lo.parentNode.removeChild(lo); }
+      else if (k === 'vip') swBuyVip();
+      return;
+    }
+    var card = t.closest ? t.closest('.sw-card.top') : null;   // 点卡片＝点开 / 收起主页（拖过的那一下不算点）
+    if (!card || _sw.anim || Date.now() - _sw.dragEnd < 350) return;
+    if (card.classList.contains('open') && !t.closest('.sw-top')) return;   // 点开以后，下面那截是用来往下翻的
+    swToggleOpen(card);
+  }
+  function swToggleOpen(card) {
+    var on = !card.classList.contains('open');
+    card.classList.toggle('open', on);
+    if (!on) card.scrollTop = 0;
+    _sw.open = on ? (card.getAttribute('data-id') || '') : '';
+  }
+  // ── 拖：跟手 + 转角 + 印章渐显 + 后面那张慢慢放大；松手看距离和速度，够了就飞走，不够就弹回 ──
+  function swBindDrag(card) {
+    var st = null;
+    card.addEventListener('pointerdown', function (e) {
+      if (_sw.anim || _sw.match || card.classList.contains('open')) return;
+      if (e.button != null && e.button > 0) return;
+      if (e.target.closest && e.target.closest('[data-sw]')) return;
+      recalib();   // 手机版酒馆整页缩放：指针走的是屏幕像素，卡片要的是自己的像素
+      st = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: Date.now(), moved: false };
+      _sw.drag = true;
+      try { card.setPointerCapture(e.pointerId); } catch (er) {}
+      card.style.transition = 'none';
+    });
+    card.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      var now = Date.now(), sx = CAL.sx || 1, sy = CAL.sy || 1, dt = now - st.lt;
+      st.dx = (e.clientX - st.x) / sx; st.dy = (e.clientY - st.y) / sy;
+      if (!st.moved && Math.abs(st.dx) + Math.abs(st.dy) > 6) st.moved = true;
+      if (dt > 0) { st.vx = (e.clientX - st.lx) / sx / dt; st.vy = (e.clientY - st.ly) / sy / dt; }
+      st.lx = e.clientX; st.ly = e.clientY; st.lt = now;
+      if (st.moved) { if (e.cancelable) e.preventDefault(); swPaint(card, st.dx, st.dy); }
+    });
+    function up(e) {
+      if (!st || e.pointerId !== st.id) return;
+      var s = st; st = null; _sw.drag = false;
+      try { card.releasePointerCapture(s.id); } catch (er) {}
+      if (!s.moved) { card.style.transition = ''; return; }
+      _sw.dragEnd = Date.now();
+      var w = card.offsetWidth || 320, hh = card.offsetHeight || 460, dir = '';
+      if (Date.now() - s.lt > 120) { s.vx = 0; s.vy = 0; }   // 停住了再松手＝没有甩的速度
+      if (s.dx > w * 0.3 || (s.vx > 0.5 && s.dx > 30)) dir = 'R';
+      else if (s.dx < -w * 0.3 || (s.vx < -0.5 && s.dx < -30)) dir = 'L';
+      else if (s.dy < -hh * 0.2 || (s.vy < -0.6 && s.dy < -30)) dir = 'S';
+      if (dir && dir !== 'L' && !swLeft(dir)) { swSnap(card); swShowLim(dir); return; }   // 额度用完：卡片弹回，出「今天的喜欢用完了」
+      if (dir) swFly(card, dir, s.dx, s.dy); else swSnap(card);
+    }
+    card.addEventListener('pointerup', up);
+    card.addEventListener('pointercancel', function (e) { if (st && e.pointerId === st.id) { st = null; _sw.drag = false; swSnap(card); } });
+  }
+  function swStamps(card, lk, np, sp) {
+    var a = card.querySelector('.sw-stamp.like'), b = card.querySelector('.sw-stamp.nope'), c = card.querySelector('.sw-stamp.super');
+    if (a) a.style.opacity = lk; if (b) b.style.opacity = np; if (c) c.style.opacity = sp;
+  }
+  function swHot(dir) { var bs = chatEl.querySelectorAll('.sw-b[data-sw]'); for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('hot', !!dir && bs[i].getAttribute('data-sw') === dir); }
+  function swNext(t, anim) {   // 后面那张：t=0 原位（缩小、靠下），t=1 顶上来
+    var nx = chatEl.querySelector('.sw-card.next'); if (!nx) return;
+    nx.style.transition = anim ? 'transform .3s ease-out' : 'none';
+    nx.style.transform = t >= 1 ? 'none' : (t <= 0 ? '' : 'translateY(' + (12 - 12 * t) + 'px) scale(' + (0.94 + 0.06 * t) + ')');
+  }
+  function swPaint(card, dx, dy) {
+    var w = card.offsetWidth || 320, hh = card.offsetHeight || 460;
+    card.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' + Math.max(-20, Math.min(20, dx / w * 22)) + 'deg)';
+    var lk = Math.max(0, Math.min(1, dx / (w * 0.28))), np = Math.max(0, Math.min(1, -dx / (w * 0.28)));
+    var sp = Math.abs(dx) < w * 0.2 ? Math.max(0, Math.min(1, -dy / (hh * 0.18))) : 0;
+    swStamps(card, lk, np, sp);
+    swNext(Math.min(1, (Math.abs(dx) + Math.max(0, -dy)) / (w * 0.5)), false);
+    swHot(lk > 0.3 ? 'R' : (np > 0.3 ? 'L' : (sp > 0.3 ? 'S' : '')));
+  }
+  function swSnap(card) {
+    card.style.transition = 'transform .32s cubic-bezier(.2,1.3,.4,1)';
+    card.style.transform = '';
+    swStamps(card, 0, 0, 0); swNext(0, true); swHot('');
+  }
+  function swFly(card, dir, dx, dy) {
+    _sw.anim = true; _sw.open = '';
+    var w = card.offsetWidth || 320, hh = card.offsetHeight || 460, tx, ty, rot;
+    if (dir === 'S') { tx = dx; ty = -hh * 1.5; rot = dx / w * 22; }
+    else { var sg = dir === 'R' ? 1 : -1; tx = sg * Math.max(w * 1.6, Math.abs(dx) + w); ty = dy * 1.4; rot = sg * 30; }
+    card.style.transition = 'transform .36s cubic-bezier(.25,.7,.35,1)';
+    card.style.transform = 'translate(' + tx + 'px,' + ty + 'px) rotate(' + rot + 'deg)';
+    swStamps(card, dir === 'R' ? 1 : 0, dir === 'L' ? 1 : 0, dir === 'S' ? 1 : 0);
+    swNext(1, true); swHot(dir);
+    setTimeout(function () { swCommit(dir); }, 330);
+  }
+  function swFlyIn(card, dir) {   // ↺ 撤回：那张卡从它离开的那一边飞回来
+    var w = card.offsetWidth || 320, hh = card.offsetHeight || 460;
+    card.style.transition = 'none';
+    card.style.transform = dir === 'S' ? 'translate(0,' + (-hh * 1.2) + 'px)' : 'translate(' + (dir === 'R' ? w * 1.4 : -w * 1.4) + 'px,0) rotate(' + (dir === 'R' ? 24 : -24) + 'deg)';
+    void card.offsetWidth;
+    card.style.transition = 'transform .38s cubic-bezier(.2,1.1,.4,1)';
+    card.style.transform = '';
+  }
+  function swButton(dir) {
+    if (_sw.anim || _sw.match) return;
+    var card = chatEl.querySelector('.sw-card.top'); if (!card) return;
+    if (dir !== 'L' && !swLeft(dir)) { swShowLim(dir); return; }
+    if (card.classList.contains('open')) { card.classList.remove('open'); card.scrollTop = 0; }
+    swFly(card, dir, 0, 0);
+  }
+  // 落账：从牌堆拿掉、记一笔划过的；配上了就建联系人、请 TA 先开口、盖上「配上了」那层
+  function swCommit(dir) {
+    var deck = swDeck(), p = deck[0];
+    _sw.anim = false;
+    if (!p) { openSwipe(); return; }
+    var matched = (dir === 'R' || dir === 'S') && !!p.match;
+    var rec = { p: JSON.parse(JSON.stringify(p)), d: dir, m: matched, ts: Date.now(), day: swDay() };
+    if (dir !== 'L') swQuotaSet(dir, 1);
+    swStat(p, dir);
+    if (matched) rec.who = swMatchContact(p, dir === 'S');
+    swWrite(function (s) {
+      s.deck = (Array.isArray(s.deck) ? s.deck : []).filter(function (x) { return x && x.id !== p.id; });
+      var hs = Array.isArray(s.hist) ? s.hist : [];
+      if (!hs.some(function (x) { return x && x.ts === rec.ts && x.p && x.p.id === p.id; })) hs.push(JSON.parse(JSON.stringify(rec)));
+      s.hist = hs.length > SW_HIST_MAX ? hs.slice(-SW_HIST_MAX) : hs;
+    });
+    if (matched) _sw.match = { name: rec.who, seed: p.name, sup: dir === 'S' };
+    openSwipe();
+  }
+  function swUndo() {
+    if (_sw.anim || _sw.match) return;
+    var hist = swHist(), last = hist[hist.length - 1];
+    if (!last || !last.p) return;
+    if (last.m) { toast('info', '配上的人撤不回了，TA 已经在私信里'); return; }
+    var p = JSON.parse(JSON.stringify(last.p)), ts = last.ts;
+    if (last.d !== 'L' && last.day === swDay()) swQuotaSet(last.d, -1);   // 撤回一张喜欢＝还回一个（昨天的那张撤回来不还：今天的额度是新的）
+    swWrite(function (s) {
+      s.hist = (Array.isArray(s.hist) ? s.hist : []).filter(function (x) { return !(x && x.ts === ts && x.p && x.p.id === p.id); });
+      var d = Array.isArray(s.deck) ? s.deck : [];
+      if (!d.some(function (x) { return x && x.id === p.id; })) d.unshift(JSON.parse(JSON.stringify(p)));
+      s.deck = d;
+    });
+    _sw.back = last.d; _sw.open = '';
+    openSwipe();
+  }
+  // 配上了：整份主页写进 bio（生成器的联系人摘要原样喂给私信副轨），对话里留一条灰色来路行；写落盘以后再请 TA 先开口（同 toyBeg：先排一个空写）
+  function swBio(p, sup) {
+    var bits = ['昵称：' + p.name];
+    if (p.age) bits.push('年龄：' + p.age);
+    if (p.job) bits.push('身份：' + p.job);
+    if (p.bio) bits.push('自我介绍：「' + p.bio + '」');
+    if (p.offer) bits.push(SW_COPY.offerH + '：' + p.offer);
+    if (p.tags && p.tags.length) bits.push('标签：' + p.tags.join('、'));
+    if (p.q || p.a) bits.push('主页问答：「' + (p.q || '') + '」——「' + (p.a || '') + '」');
+    return '在「' + SW_APP + '」（' + SW_COPY.app + '）上和 User 配对成功的人。TA 主页上写的——' + bits.join('；') + '。' +
+      SW_COPY.me + '在 app 上' + (sup ? '给 TA 点了「超级喜欢」（TA 收到了提示，知道对方是专门点了星星的）' : '右滑了 TA') + '，TA 也右滑了回来，两人配上了。' +
+      '主页是 TA 自己对外的说法；TA 是谁、开什么条件、说话什么调调，以这份主页为准。';
+  }
+  function swMatchContact(p, sup) {
+    var base = String(p.name || '').replace(/[|§\r\n]/g, '').trim().slice(0, 24) || '配对的人', name = base, k = 2;
+    var npcs = (state && state.npcs) || {};
+    while (npcs[name]) { name = base + ' ' + k; k++; }   // 撞了通讯录里已有的人：加个编号，别把主页安到别人头上
+    var sub = [p.job, p.age ? p.age + ' 岁' : ''].filter(Boolean).join(' · ');
+    var sysLine = { sender: 'THEM', time: nowT(), ts: Date.now(), type: 'system',
+      content: '（在 ' + SW_APP + ' 上配对成功' + (sup ? ' · 你点的是超级喜欢' : '') + (sub ? '——' + sub.slice(0, 60) : '') + '）',
+      note: '', zh: '', gameDay: (state && state.game && state.game.day) || 1 };
+    var fresh = {
+      name: name, archetype: SW_APP, persistent: false, engaged: false,
+      total_transfers: 0, relationship: 0, unlocked: true,
+      last_contact: nowT(), last_ts: Date.now(), unread: 0, last_message: '', dm_history: [sysLine], bio: swBio(p, sup), swp: 1, swSeed: p.name,
+    };
+    SBupdate(function (v) {
+      if (!v.sb) return v; if (!v.sb.npcs) v.sb.npcs = {};
+      if (!v.sb.npcs[name]) v.sb.npcs[name] = JSON.parse(JSON.stringify(fresh));
+      return v;
+    });
+    if (state) { if (!state.npcs) state.npcs = {}; if (!state.npcs[name]) state.npcs[name] = JSON.parse(JSON.stringify(fresh)); }
+    var why = '让 ' + name + ' 先开口，发 ' + SW_APP + ' 上配对后的第一条私信：User 右滑了 ' + name + '，' + name + ' 也右滑了' + SW_COPY.uP + '。' +
+      (sup ? SW_COPY.uP + '点的是「超级喜欢」，' + name + ' 收到了提示——开口时让这件事露出来，反应照 TA 的人设（得意、受宠若惊、拿这个逗' + SW_COPY.uP + '、端着装不在意都行）。' : '') +
+      '照 TA 主页上那个人的身份、条件和说话方式来，像在交友 app 上刚配上的陌生人第一次打招呼。' +
+      '只让 ' + name + ' 本人回应，别的角色不要出现。';
+    SBupdate(function (v) { return v; }).then(function () { SBemit('sb_request_dm', { reason: why, n: '1-2', to: [name], focus: [name] }); });
+    return name;
+  }
+  function swLeftTag(dir) { var n = swLeft(dir); return n >= 99 ? '' : '<i class="sw-n">' + n + '</i>'; }   // 键上的小数字：今天还剩几个
+  function swShowLim(dir) { _sw.lim = dir; var pg = chatEl.querySelector('.sw-page'); if (pg && !pg.querySelector('.sw-lim')) pg.insertAdjacentHTML('beforeend', swLimHtml(dir)); }
+  function swLimHtml(dir) {
+    return '<div class="sw-lim"><div class="sw-lim-c"><span class="sw-lim-i ' + (dir === 'S' ? 'super' : 'like') + '">' + sbIcon(dir === 'S' ? 'star5' : 'heart', 30) + '</span>' +
+      '<b>' + esc(SW_COPY.limT[dir === 'S' ? 'S' : 'R']) + '</b><small>' + esc(SW_COPY.limS) + '</small>' + swVipHtml() +
+      '<button class="sw-mb ok" data-sw="limok">知道了</button></div></div>';
+  }
+  function swVipHtml() { return ''; }   // SD 卡在这里放「黑金会员」；这张卡没有
+  function swBuyVip() {}
+  function swAsk() {
+    if (_sw.busy || !state) return;
+    _sw.busy = true;
+    clearTimeout(_sw.to);
+    _sw.to = setTimeout(function () { if (_sw.busy) { _sw.busy = false; if (currentPage === 'swipe') openSwipe(); } }, 300000);   // 生成器一直没回音（脚本没装上之类）：五分钟后按钮放开
+    setStatus('🃏 正在找附近的人…');
+    SBemit('sb_request_swipe', { n: 6, app: SW_APP });
+    if (currentPage === 'swipe') openSwipe();
+  }
+  function swOnPage() { return currentPage === 'swipe' && chatEl.style.display !== 'none'; }
 
   // 评论区每条后面挂的「💌 私信」（从 SD 版移植）：只带下标（帖子ts + 第几条），名字里有引号也弄不坏 attribute
   function cmtDmBtn(kind, ts, ci) {
@@ -8934,6 +9406,8 @@
     h += '<div class="sb-frow"><label>服务器 Key（用官方服留空）</label><input id="sbnyc-on-key" autocomplete="off" readonly data-lpignore="true" data-1p-ignore data-form-type="other" placeholder="sb_publishable_..." value="' + esc(oc.key) + '"></div></details>';
     h += '<div style="display:flex;margin:4px 14px 10px;"><button class="sb-abtn" id="sbnyc-on-toggle" style="flex:1;">' + (oc.off ? '🔌 联机已全关（点我打开）' : '🌐 联机已开（点我全关）') + '</button></div>';
     h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">起个排行榜名字，点「更新我的排名」就能上全服榜。联机只做两件事：拉全服橱窗上新、你主动点更新时上传 名字+余额数字。私信、剧情、人设永远不上传。全关后本卡零网络请求。</div>';
+    h += '<div style="display:flex;margin:4px 14px 6px;"><button class="sb-abtn" id="sbnyc-swstats-toggle" style="flex:1;">📊 匿名统计：' + (swStatsOn() ? '开（点我关）' : '关（点我开）') + '</button></div>';
+    h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">' + esc(SW_APP) + ' 会匿名上传：刷到的是哪一类人、左滑还是右滑。不传名字、聊天和钱包。</div>';
     // 数据导入导出 + 回档（来自 UWU 老师：换聊天/开新档时迁移记录用）
     // 硬化点（合并时加）：import/reset 的 SBupdate 保留整个变量根 v、只改 v.sb，绝不用 {sb:X} 整替——防误删别的扩展存的顶层聊天变量
     h += '<div class="sb-sec" style="margin-top:16px;">数据 · Data</div>';
@@ -9256,6 +9730,8 @@
       }
       askNext();
     });
+    var swStBtn = chatEl.querySelector('#sbnyc-swstats-toggle');   // 📊 交友 app 的匿名统计（默认开）
+    if (swStBtn) swStBtn.addEventListener('click', function () { try { VIEW.localStorage.setItem('sbnyc_swstats', swStatsOn() ? '0' : '1'); } catch (e) {} openSettings(); });
     chatEl.querySelector('#sbnyc-on-toggle').addEventListener('click', function () {
       var c2 = onlineCfg(); c2.off = !c2.off; saveOnlineCfg(c2);
       toast('info', c2.off ? '🔌 联机已全关，零网络请求' : '🌐 联机已打开');
@@ -10889,6 +11365,7 @@
     try { clearInterval(_revealTimer); } catch (e) {}
     try { clearInterval(TK.timer); } catch (e) {}   // 🎛
     try { clearTimeout(_ves.timer); } catch (e) {}  // ✦ 暮星起草的兜底计时
+    try { clearTimeout(_sw.to); } catch (e) {}     // 🃏 交友 app 等生成器回音的兜底计时
     try { clearInterval(_vsTimer); clearInterval(_vsFast); clearTimeout(_vsBoot); } catch (e) {}   // ✦ 暮星：报到 / 取信 / 启动查除名
     try { DOC.removeEventListener('visibilitychange', vesperOnVis); vesperTitleStop(); } catch (e) {}
     try { (DOC.defaultView || window).removeEventListener('focus', vesperOnWake); (DOC.defaultView || window).removeEventListener('pageshow', vesperOnWake); } catch (e) {}   // 刀12   // ✦ 暮星：标签页标题还原成改之前那个
@@ -11242,6 +11719,19 @@
     setStatus('📰 本期内容已更新');
     if (chatEl.style.display !== 'none' && currentPage && currentPage !== 'settings') reopenPage();
   });
+  // 🃏 交友 app：一批主页到了 / 没刷出来（失败的原因生成器已经 toast 过了，这里只把按钮放开）
+  SBon('sb_swipe_ready', function (d) {
+    clearTimeout(_sw.to); _sw.busy = false;
+    loadState();
+    var n = (d && d.n) || 0;
+    setStatus('🃏 附近来了 ' + n + ' 个新的人');
+    if (swOnPage()) { if (!_sw.drag && !_sw.anim) openSwipe(); }
+    else { _sw.fresh = true; toast('success', '🃏 ' + SW_APP + '：附近来了 ' + n + ' 个新的人'); if (chatEl.style.display === 'none') render(); }
+  });
+  SBon('sb_swipe_failed', function () {
+    clearTimeout(_sw.to); _sw.busy = false;
+    if (swOnPage() && !_sw.drag && !_sw.anim) openSwipe();
+  });
   SBon('sb_playlist', function (songs) {
     if (Array.isArray(songs) && songs.length) {
       PLAYLIST = songs; songIdx = 0;
@@ -11287,6 +11777,7 @@
       try { toyStopLocal(); TK.sig = undefined; } catch (e) {}   // 上一个聊天里戴着的玩具：本地停掉，不把它的进度写进新聊天；新聊天的由 loadState → toySync 接上
       _seenThem = {}; _grpAutoFired = {}; _grpPick = {}; _grpCands = []; _impResults = []; _pendingTrs = {};
       _onTaxReady = null; _bookPending = null; _windfall = 0; _expShow = []; _calMonthOffset = 0; _msel = null;
+      clearTimeout(_sw.to); _sw.busy = false; _sw.open = ''; _sw.match = null; _sw.anim = false; _sw.drag = false; _sw.back = ''; _sw.fresh = false; _sw.lim = '';   // 🃏 交友 app：上一个聊天的「在找人」「配上了」不带过来
       plRequested = false;   // 新聊天没歌单就请求一次（和刚载入脚本一样）
       currentPage = null; currentChatName = null;
       try { chatEl.style.display = 'none'; chatEl.innerHTML = ''; root.style.display = ''; } catch (e) {}
