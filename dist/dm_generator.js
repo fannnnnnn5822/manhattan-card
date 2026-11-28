@@ -4013,11 +4013,174 @@ function seenHint(sb) { var a = seenPeople(sb); return a.length ? '已经出现�
 // ══════════════════════════════════════════════════════════════════════
 // 🃏 交友 app（NYC 叫 SugarSwipe™，原版 / SD 叫 翻糖；名字只在面板的 SW_APP 定一处，请求里带过来）：一叠主页（2026-11-28）
 // ══════════════════════════════════════════════════════════════════════
-// 面板发 sb_request_swipe → 一次请求写 SWIPE_N 张主页 → 追加进 sb.swipe.deck → 回 sb_swipe_ready / sb_swipe_failed。
+// 一天一刷（11-28 晚，Fan：「不要一组一次AI，一次生成完一天的不行吗」）：面板在剧情里新的一天第一次打开 app 时发 sb_request_swipe {mode:'day'} →
+// 一次请求写满一天的人（SWIPE_N 个；昨天没划完的留着，只补差的那几个）→ 追加进 sb.swipe.deck，记 sb.swipe.gday ＝ 这一天 → 回 sb_swipe_ready / sb_swipe_failed。
+// 一掷千金的黑金会员当天还能再刷一批（mode:'extra'，再写 SWIPE_N 个，一天一次，记 sb.swipe.xday）。
+// 照片先定、人照着照片写（照声色片场立绘那套）：代码先从图库 photos.json 给每个位置挑一张照片，把照片描述喂给模型——这是 TA 自己挑来放在主页上的照片，
+// 昵称年龄身份自我介绍条件标签问答都和照片对得上。人身上只存照片 id（ph）+ 一小段照片说明（phd，配上以后进 bio），地址面板按图库现拼。
+// 挑照片：只挑这张卡的图；乙女两张刷到的是男人（女人只放在女金主 / 同行那几类、最多约二十个里一个；路人长相约十个里一个），一掷千金刷到的是女人
+// （男娘约二十个里一个；女金主那几个位置先挑能当女金主的照片）。这份存档没划过的先用；全划过了用最久以前划过的，那时偶尔放一个没照片的人（真的 app 上就有不放照片的人）。
+// 照片只有真被划过才算用过（面板记 sb.swipe.seen），这边只读。
 // 每张主页带一个藏着的 match（配对：大多数会配上）。玩家右滑 / 超级喜欢时，配上的进通讯录、由 TA 先发第一条私信（面板那边点名走 sb_request_dm）。
 // 不给示例主页（示例会被抄进每一张），只说每栏写什么；每张从哪一类人来由代码抽（pickCategories），保证各路人都刷得到。
 // 格式用【序号】+「栏名：内容」；解析器也认 JSON 和竖线行，长回答被换行拆开就拼回上一栏。
-var SWIPE_N = 6;
+var SWIPE_N = 20;   // 一天附近有多少人（一次调用写完；昨天没划完的留着，第二天只补差的）
+// ── 主页照片（11-28）──
+var SWIPE_PHOTO_CARD = 'nyc';   // photos.json 的 card 那一栏：这张卡用哪一份照片（nyc / classic / sd）
+var SWIPE_AUD = 'otome';           // otome：User 刷到的是男人；sd：User 刷到的是女人
+var SWIPE_REV_RE = /逆向\s*sugar|女金主/i;   // 女金主那一类（照片挑法里只有一掷千金会用到；这里补上定义，免得以后改条件时报错）
+var PHOTO_REPOS = { main: 'https://hieylivlsdmyznviumht.supabase.co/storage/v1/object/public/swipe-photos/' };   // 照片放在我们 Supabase 的公开桶 swipe-photos（11-29 Fan：GitHub 国内常被墙；和面板里同一行一起改）；jsDelivr 不收 50 MB 以上的仓库，分仓库时条目带 repo 键
+try { var _phO = (typeof window !== 'undefined') && (window.SB_PHOTO_REPOS || (window.parent && window.parent.SB_PHOTO_REPOS)); if (_phO && _phO.main) PHOTO_REPOS = _phO; } catch (e) {}   // 测试台把它指到本地图库
+var PHOTO_INDEX = PHOTO_REPOS.main + 'photos.json';
+var SWIPE_PHOTO_TTL = 6 * 3600 * 1000;   // 图库在内存里留多久（还在加图：隔几个小时再拉一次）
+var SWIPE_F_ONLY_RE = /女金主|Sugar\s*Mommy|富婆|金丝雀/i;   // 乙女两张：这几类人是女人
+var SWIPE_F_OK_RE = /同行/;                                  // 乙女两张：这几类男女都有
+var SWIPE_PH_F = 1 / 20;       // 乙女：女人最多约二十个里一个，只放在上面那几类
+var SWIPE_PH_PLAIN = 1 / 10;   // 乙女：路人长相约十个里一个（Fan：「非常真实的 dating app 感」，又「我们是乙女游戏 不帅不行」——少放一点当调味）
+var SWIPE_PH_NN = 1 / 20;      // 一掷千金：男娘约二十个里一个（Fan：男性向里唯一的男人是男娘）
+var SWIPE_NOPHOTO_P = 0.2;     // 没划过的照片用完以后，每个位置有这么大的机会放一个没照片的人
+var _swipePh = { list: null, at: 0, p: null, failAt: 0 };
+function swipePhotoUrl(e) {
+  if (!e) return '';
+  if (e.url) return String(e.url);
+  var b = PHOTO_REPOS[e.repo || 'main'] || PHOTO_REPOS.main;
+  return e.file ? b + String(e.file).replace(/^\/+/, '') : '';
+}
+// 图库原文 → 这张卡能用的照片（字段不全、性别不认识、没地址的不要；id 最长 80，统计表那一栏的上限）
+function swipePhotoList(a) {
+  var out = [], dup = {};
+  (Array.isArray(a) ? a : []).forEach(function (e) {
+    if (!e || typeof e !== 'object' || e.card !== SWIPE_PHOTO_CARD) return;
+    var id = String(e.id || '').slice(0, 80), sex = String(e.sex || ''), u = swipePhotoUrl(e);
+    if (!id || dup[id] || !u || ['m', 'f', 'nn'].indexOf(sex) === -1) return;
+    dup[id] = 1;
+    out.push({ id: id, sex: sex, looks: String(e.looks || ''), mommy: !!e.mommy, style: String(e.style || 'photo'), kind: String(e.kind || ''), desc: String(e.desc || ''), u: u });
+  });
+  return out;
+}
+// 拉图库（内存里留几个小时）；拉不到就是空的——这一批照旧没照片（面板画渐变底 + 首字）
+function swipePhotoPool() {
+  if (_swipePh.list && Date.now() - _swipePh.at < SWIPE_PHOTO_TTL) return Promise.resolve(_swipePh.list);
+  if (_swipePh.p) return _swipePh.p;
+  if (_swipePh.failAt && Date.now() - _swipePh.failAt < 60000) return Promise.resolve(_swipePh.list || []);
+  var pr = new Promise(function (res, rej) {   // 十五秒拉不到就当这一批没照片（别让一天这一次调用干等）
+    var t = setTimeout(function () { rej(new Error('图库超时')); }, 15000);
+    Promise.resolve().then(function () { return fetch(PHOTO_INDEX); })
+      .then(function (r) { if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status)); return r.json(); })
+      .then(function (a) { clearTimeout(t); res(a); }, function (e) { clearTimeout(t); rej(e); });
+  });
+  _swipePh.p = pr.then(function (a) {
+    _swipePh.list = swipePhotoList(a); _swipePh.at = Date.now(); _swipePh.failAt = 0; _swipePh.p = null;
+    return _swipePh.list;
+  }, function (e) {
+    console.warn('[SB-NYC v4] 交友 app 图库拉不到（这一批不放照片）：' + ((e && e.message) || e));
+    _swipePh.failAt = Date.now(); _swipePh.p = null;
+    return _swipePh.list || [];
+  });
+  return _swipePh.p;
+}
+function swipeRound(x, rnd) { var f = Math.floor(x); return f + ((rnd || Math.random)() < x - f ? 1 : 0); }   // 按期望取整：20 个 × 1/20 ＝ 正好 1 个；5 个 × 1/20 ＝ 四分之一的机会 1 个
+function swipeShuffle(a, rnd) { rnd = rnd || Math.random; for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function swipeKeyLess(a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; }
+// 给这一批每个位置挑一张主页照片 → [{cat, ph（图库那一行，没照片＝null）, want}]，和 cats 一一对应
+function swipePickPhotos(pool, cats, sb, n, rnd) {
+  rnd = rnd || Math.random;
+  pool = Array.isArray(pool) ? pool : [];
+  var s = (sb && sb.swipe) || {}, seen = (s.seen && typeof s.seen === 'object') ? s.seen : {};
+  var inDeck = {}, mine = {}, npcs = (sb && sb.npcs) || {};
+  (Array.isArray(s.deck) ? s.deck : []).forEach(function (p) { if (p && p.ph) inDeck[p.ph] = 1; });   // 牌堆里还没划的人正用着的
+  for (var k in npcs) if (npcs.hasOwnProperty(k) && npcs[k] && npcs[k].swPh) mine[npcs[k].swPh] = 1;     // 通讯录里配上的人的头像：全划过一遍以后也最后才再用
+  var slots = [];
+  for (var i = 0; i < n; i++) slots.push({ cat: (cats && cats[i]) || null, want: '', plain: false, mommy: false, ph: null });
+  if (!pool.length) return slots;
+  function catT(sl) { return sl.cat ? npcShort(sl.cat.t || '') : ''; }   // 类名去掉括号说明再认（括号里的说明可能提到别的类）
+  if (SWIPE_AUD === 'sd') {
+    slots.forEach(function (sl) { sl.want = 'f'; sl.mommy = !!(sl.cat && SWIPE_REV_RE.test(catT(sl))); });
+    swipeShuffle(slots.filter(function (sl) { return !sl.mommy; }), rnd).slice(0, swipeRound(n * SWIPE_PH_NN, rnd)).forEach(function (sl) { sl.want = 'nn'; });
+  } else {
+    slots.forEach(function (sl) { sl.want = 'm'; });
+    var w = swipeRound(n * SWIPE_PH_F, rnd);
+    var fOnly = swipeShuffle(slots.filter(function (sl) { return SWIPE_F_ONLY_RE.test(catT(sl)); }), rnd);
+    var fOk = swipeShuffle(slots.filter(function (sl) { return !SWIPE_F_ONLY_RE.test(catT(sl)) && SWIPE_F_OK_RE.test(catT(sl)); }), rnd);
+    fOnly.forEach(function (sl, j) { sl.want = j < w ? 'f' : ''; });   // 女金主那几类超出名额的：不放照片（不拿男人的照片凑）
+    fOk.slice(0, Math.max(0, w - fOnly.length)).forEach(function (sl) { sl.want = 'f'; });
+    swipeShuffle(slots.filter(function (sl) { return sl.want === 'm'; }), rnd).slice(0, swipeRound(n * SWIPE_PH_PLAIN, rnd)).forEach(function (sl) { sl.plain = true; });
+  }
+  function spec(sl) { return sl.want === 'f' && SWIPE_AUD !== 'sd' ? 4 : (sl.want === 'nn' ? 3 : (sl.mommy ? 2 : (sl.plain ? 1 : 0))); }
+  var used = {}, order = swipeShuffle(slots.slice(), rnd).sort(function (a, b) { return spec(b) - spec(a); });   // 挑剔的位置先挑（女金主先拿能当女金主的照片）
+  order.forEach(function (sl) {
+    if (!sl.want) return;
+    var want = sl.want;
+    function cands(sx) { return pool.filter(function (e) { return e.sex === sx && !used[e.id] && !inDeck[e.id]; }); }
+    var c = cands(want);
+    if (!c.length && want === 'nn') { want = 'f'; c = cands('f'); }   // 男娘的照片不够：换一个女孩
+    if (SWIPE_AUD !== 'sd' && want === 'm') {
+      var c2 = c.filter(function (e) { return (e.looks === '路人') === sl.plain; });
+      if (c2.length || !sl.plain) c = c2;   // 路人的照片不够就给帅的；帅的位置不拿路人凑（乙女游戏，不帅不行）
+    }
+    if (!c.length) return;
+    var best = null, bk = null;
+    c.forEach(function (e) {
+      var t = seen[e.id] == null ? 0 : (mine[e.id] ? 2 : 1);              // 没划过的 → 划过的 → 通讯录里有人在用的
+      var pref = sl.mommy ? (e.mommy ? 0 : 1) : (e.mommy ? 1 : 0);        // 女金主的位置先挑能当女金主的；别的位置把这些留着
+      var key = [t, pref, t ? (Number(seen[e.id]) || 0) : 0, rnd()];       // 划过的里面挑最久以前划过的
+      if (!bk || swipeKeyLess(key, bk)) { best = e; bk = key; }
+    });
+    if (bk[0] > 0 && rnd() < SWIPE_NOPHOTO_P) return;   // 没划过的照片用完了：偶尔放一个没照片的人
+    used[best.id] = 1; sl.ph = best;
+  });
+  return slots;
+}
+// 照片后面的说明（喂给模型）：插画头像 / 假照片 / 只露身体的一部分 / 只有宠物 / 男娘
+function swipePhotoNotes(e) {
+  var k = String((e && e.kind) || ''), out = [];
+  if (!e) return out;
+  if (e.sex === 'nn') out.push('男娘：男生，打扮成女孩子的样子');
+  else if (SWIPE_AUD !== 'sd' && e.sex === 'f') out.push('照片上是女人');
+  // 11-29 Fan：2.5D 就当本人长这样（游戏画风），只有二次元头像才算「拿插画当头像的人」
+  if (e.style === 'anime') out.push('插画头像：TA 拿一张二次元的画当头像，不放真人照片——写成会这么做的人');
+  else if (e.style === '2.5d') out.push('这张是游戏画风的照片，就是 TA 本人的样子：照着写长相和气质');
+  if (/假照片/.test(k)) out.push('假照片：照片上的不是 TA 本人，是剧照或网上找来的图——这个梗留着，主页上可以露一点马脚');
+  if (/特写|只拍手/.test(k)) out.push('只放了身体的一部分，不露脸');
+  if (/只有[猫狗]|只拍[猫狗]/.test(k)) out.push('照片上只有 TA 的宠物，TA 自己没出镜');
+  return out;
+}
+// 照片描述是作图时写的话（图库里现读）：喂给模型之前把那两个词换掉（家规：提示词里不出现，图库以后加图也照样换）
+function swipePhotoDesc(e) { return String((e && (e.desc || e.kind)) || '').replace(/\s+/g, ' ').replace(/拆开/g, '打开').replace(/拆解/g, '摆弄').replace(/拆/g, '动').replace(/永远/g, '一直').trim().slice(0, 320); }
+// 存进主页的那一小段（配上以后进 bio：私信里 TA 知道自己主页放的是什么照片）
+function swipePhotoShort(e) {
+  var d = swipePhotoDesc(e), nt = swipePhotoNotes(e).map(function (x) { return x.split('——')[0]; });
+  return (d.length > 120 ? d.slice(0, 120) + '…' : d) + (nt.length ? '（' + nt.join('；') + '）' : '');
+}
+// 名单：第几个人从哪一类来、主页上放的是哪张照片
+function swipePlan(slots, hasPh) {
+  return '【这一批每个人从哪一类来' + (hasPh ? '、主页上放的是哪张照片' : '') + '（类名就是上面群像素材里的小标题）】\n' + slots.map(function (sl, i) {
+    var c = sl.cat, first = -1;
+    if (c) for (var k = 0; k < i; k++) if (slots[k].cat === c) { first = k; break; }
+    var line = '第 ' + (i + 1) + ' 个：' + (c ? '「' + c.t + '」' + (first >= 0 ? '（和第 ' + (first + 1) + ' 个同一类，写成完全不同的另一个人）' : '') +
+      (SWIPE_AUD === 'sd' && SWIPE_REV_RE.test(c.t) ? '（她出钱：条件那一栏写她给 User 什么、要 User 做到什么）' : '') : '类别随你');
+    if (hasPh) {
+      var e = sl.ph, nt = e ? swipePhotoNotes(e) : [];
+      line += '\n  照片：' + (e ? swipePhotoDesc(e) + (nt.length ? '\n  （' + nt.join('；') + '）' : '') : '没放照片——主页上没有照片，人照类别现想；可以让主页露出 TA 为什么不放');
+    }
+    return line;
+  }).join('\n');
+}
+// 写回来的人对回名单上的位置：先认【序号】，序号缺了 / 重了 / 超出名单的按顺序填空位；名单外多写的不要（照片只挑了这么多张）
+function swipeSlotted(list, slots, cats, allCats) {
+  var got = {}, out = [], free = [];
+  list.forEach(function (p) { var i = p.slot; if (typeof i === 'number' && i >= 0 && i < slots.length && !got[i]) got[i] = 1; else p.slot = -1; });
+  for (var i = 0; i < slots.length; i++) if (!got[i]) free.push(i);
+  list.forEach(function (p) { if (p.slot < 0 && free.length) p.slot = free.shift(); if (p.slot >= 0) out.push(p); });
+  out.sort(function (a, b) { return a.slot - b.slot; });
+  out.forEach(function (p) {
+    var sl = slots[p.slot];
+    p.cat = swipeCatOf(p.cat, cats, p.slot, allCats);   // 每张记下是哪一类人（匿名统计用）
+    if (sl && sl.ph) { p.ph = sl.ph.id; p.phd = swipePhotoShort(sl.ph); }
+    delete p.slot;
+  });
+  return out;
+}
 var SWIPE_FIELD = {
   '昵称': 'name', '名字': 'name', '网名': 'name', 'name': 'name', 'nickname': 'name',
   '年龄': 'age', 'age': 'age',
@@ -4069,6 +4232,7 @@ function swipeProfile(o, taken, stamp, i) {
     q: swipeTxt(o.q).slice(0, 120), a: swipeTxt(o.a).slice(0, 600),
     match: m == null ? Math.random() < 0.8 : m,   // 模型漏写配对：按「大多数会配上」掷一下
     cat: swipeTxt(o.cat).slice(0, 80),             // 模型照抄的类名；handleSwipe 再对回抽到的那几类
+    slot: (typeof o.slot === 'number' && o.slot >= 0) ? o.slot : -1,   // 【序号】→ 名单上第几个（-1＝没写序号，按顺序认）
   };
 }
 function parseSwipe(raw, taken) {
@@ -4086,10 +4250,11 @@ function parseSwipe(raw, taken) {
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i].trim();
       if (!line || /^<\/?[a-zA-Z]/.test(line)) continue;
-      var hm = line.match(/^[#*\s]*(?:【\s*\d{1,2}\s*】|\[\s*\d{1,2}\s*\]|第\s*\d{1,2}\s*[个位张])[*\s]*(.*)$/), loose = false;
-      if (!hm) { hm = line.match(/^[#*\s]*\d{1,2}\s*[.、)）][*\s]*(.*)$/); loose = !!hm; }
-      if (hm && loose && hm[1] && !/^[^：:]{1,10}[：:]/.test(hm[1])) hm = null;   // 「3、……」可能只是回答里的列表，后面跟着栏名才算新的一张
-      if (hm) { cur = {}; objs.push(cur); last = ''; line = hm[1].trim(); if (!line) continue; }
+      var hm = line.match(/^[#*\s]*(?:【\s*(\d{1,2})\s*】|\[\s*(\d{1,2})\s*\]|第\s*(\d{1,2})\s*[个位张])[*\s]*(.*)$/), loose = false, hn = 0, rest = '';
+      if (hm) { hn = +(hm[1] || hm[2] || hm[3]); rest = hm[4]; }
+      else { hm = line.match(/^[#*\s]*(\d{1,2})\s*[.、)）][*\s]*(.*)$/); if (hm) { loose = true; hn = +hm[1]; rest = hm[2]; } }
+      if (hm && loose && rest && !/^[^：:]{1,10}[：:]/.test(rest)) hm = null;   // 「3、……」可能只是回答里的列表，后面跟着栏名才算新的一张
+      if (hm) { cur = { slot: hn - 1 }; objs.push(cur); last = ''; line = rest.trim(); if (!line) continue; }   // 序号记下来：对回名单上第几个人（照片按位置挑好了）
       var ps = line.split('|');
       if (ps.length >= 7 && !/^[^|]{1,10}[：:]/.test(line)) {
         objs.push({ name: ps[0], age: ps[1], job: ps[2], bio: ps[3], offer: ps[4], tags: ps[5], q: ps[6], a: ps[7], match: ps[8], cat: ps[9] });
@@ -4128,12 +4293,15 @@ function swipeUserCard(sb) {
   if (tp.persona) out.push('她自己写的人设：\n' + tp.persona);
   return out.join('\n');
 }
-function swipeSys(app) { return '你在给「' + app + '」写一批主页。' + app + ' 是纽约的同城交友 app，sugar 圈的人都在上面找人：金主挂主页找 sugar baby，女孩们在上面挑金主。' +
+function swipeSys(app, n, hasPh) { n = n || SWIPE_N;  return '你在给「' + app + '」写一批主页。' + app + ' 是纽约的同城交友 app，sugar 圈的人都在上面找人：金主挂主页找 sugar baby，女孩们在上面挑金主。' +
   'User 是纽约的一个 sugar baby，她正在刷，划到的是一个个想找 sugar baby 的人。\n\n' +
-  '这一批写 ' + SWIPE_N + ' 个人，每个人都要像真实存在、真会在这种 app 上挂主页的人：从哪里来、靠什么挣钱、多大年纪、想要什么样的关系、愿意给多少、说话什么调调。' +
+  '这一批写 ' + n + ' 个人，每个人都要像真实存在、真会在这种 app 上挂主页的人：从哪里来、靠什么挣钱、多大年纪、想要什么样的关系、愿意给多少、说话什么调调。' +
   '每个人属于哪一类，下面给了名单，照那一类的路数现想一个具体的人；同一类也能写出完全不同的人。' +
-  '让 ' + SWIPE_N + ' 个人在出身、行业、年龄、身家、性格上彼此拉开：纽约本地的和外地来的、外国来的，老钱、新钱、打工的高管、做生意的、搞技术的、搞艺术的，' +
+  '让 ' + n + ' 个人在出身、行业、年龄、身家、性格上彼此拉开：纽约本地的和外地来的、外国来的，老钱、新钱、打工的高管、做生意的、搞技术的、搞艺术的，' +
   '出手大方的，也有一看就不太靠谱的。放在一起，像在 app 上随手划到的一串陌生人。\n\n' +
+  (hasPh ? '每个人主页上放的照片已经定好了，写在下面名单里每个人后面：那是 TA 自己挑来放在主页上的照片。先看照片再写人——昵称、年龄、身份、自我介绍、条件、标签、问答都和这张照片对得上：' +
+  '照片上是男是女、看着多大、长相和人种、什么气质、在什么地方拍的，写出来的就是照片里这个人。照片描述是作图时写的话，有的是英文，看懂照片上是什么就行，主页上不用照搬。' +
+  '照片后面括号里有说明的（插画头像、假照片、只露身体的一部分、只有宠物、男娘），照说明写，这些人放这样的照片本身就是 TA 的一部分。\n\n' : '') +
   '每一栏怎么写：\n' +
   '- 昵称：TA 在 app 上给自己起的名字，英文名、名字加缩写、职业梗、自嘲都行，像真人起的。\n' +
   '- 年龄：只写数字。\n' +
@@ -4143,12 +4311,13 @@ function swipeSys(app) { return '你在给「' + app + '」写一批主页。' +
   '- 标签：两个，TA 给自己贴的兴趣或属性，用顿号隔开。\n' +
   '- 问题、回答：交友 app 上那种主页问答，每个人挑一个不同的问题，写 TA 的回答。这一栏最能看出这个人是谁。\n' +
   '- 类别：照抄名单里给这个人的那个类名。\n' +
-  '- 配对：TA 会不会也右滑 User。大多数人会，写「是」；' + SWIPE_N + ' 个人里有一两个写「否」（TA 想要的类型她不是、TA 挑得厉害、TA 只是来随便看看的）。'; }
-function swipeInstr(strict) {
+  '- 配对：TA 会不会也右滑 User。大多数人会，写「是」；大概五个人里有一个写「否」（TA 想要的类型她不是、TA 挑得厉害、TA 只是来随便看看的）。'; }
+function swipeInstr(strict, n) {
+  n = n || SWIPE_N;
   return (strict ? '上一次的格式没认出来。这次每个人都以单独一行的【序号】开头，下面每栏一行「栏名：内容」。\n' : '') +
-    '写 ' + SWIPE_N + ' 个人。每个人以单独一行的【序号】开头，下面每栏一行，栏名照抄：\n' +
+    '写 ' + n + ' 个人，序号和上面名单对上（名单里的第 1 个就是【1】）。每个人以单独一行的【序号】开头，下面每栏一行，栏名照抄：\n' +
     '【1】\n类别：\n昵称：\n年龄：\n身份：\n自我介绍：\n条件：\n标签：\n问题：\n回答：\n配对：\n' +
-    '只写这 ' + SWIPE_N + ' 段。';
+    '只写这 ' + n + ' 段。';
 }
 async function swipeCall(ordered, instr) {
   var raw = null, cfg = getApiCfg();
@@ -4173,50 +4342,61 @@ async function npcPoolText() {
 var _swipeBusy = false;
 async function handleSwipe(p) {
   var app = String((p && p.app) || '').trim() || '同城交友 app';   // app 叫什么只在面板里定一处（SW_APP），请求里带过来
+  var mode = (p && p.mode === 'extra') ? 'extra' : 'day';           // day：今天这一批（补到 SWIPE_N 个）；extra：一掷千金黑金会员多刷的那一批（再写 SWIPE_N 个）
   if (_swipeBusy) { try { eventEmit('sb_status', '🃏 还在找人，稍等'); } catch (e) {} return; }
   var vars = getVariables({ type: 'chat' }), sb = vars && vars.sb;
   if (!sb) { notifyFail('手机还没有数据：先填开场表单并提交'); try { eventEmit('sb_swipe_failed', ''); } catch (e) {} return; }
+  var day = (sb.game && sb.game.day) || 1, s0 = (sb.swipe && typeof sb.swipe === 'object') ? sb.swipe : {};
+  var deck0 = (Array.isArray(s0.deck) ? s0.deck : []).filter(function (x) { return x && x.id; });
+  var n = mode === 'extra' ? SWIPE_N : Math.max(0, SWIPE_N - deck0.length);
+  var again = mode === 'extra' ? '「再刷一批」' : '「再试一次」';
   _swipeBusy = true;
   var g0 = _chatGenG;
   try {
+    if (mode === 'extra' ? s0.xday === day : (s0.gday === day || !n)) {   // 今天已经刷过（或昨天留下的人就够数）：不花调用，记一笔今天刷过了
+      if (mode === 'day' && s0.gday !== day) await updateVariablesWith(function (v) { if (v.sb) { if (!v.sb.swipe || typeof v.sb.swipe !== 'object') v.sb.swipe = {}; v.sb.swipe.gday = day; } return v; }, { type: 'chat' });
+      try { eventEmit('sb_swipe_ready', { n: 0, mode: mode }); } catch (e) {}
+      return;
+    }
     try { eventEmit('sb_status', '🃏 正在找附近的人…'); } catch (e) {}
     var pool = await npcPoolText();
-    var allCats = npcCategories(pool), cats = pickCategories(allCats, SWIPE_N);
-    var ordered = [{ role: 'system', content: swipeSys(app) }];
-    // 只喂抽中的那几类（＋总则和反扁平铁律）：群像条目一直在扩，整本塞进去模型也只会挑最顺手的写；拆不出类别就整本给
+    var allCats = npcCategories(pool), cats = pickCategories(allCats, n);
+    var slots = swipePickPhotos(await swipePhotoPool(), cats, sb, n), hasPh = slots.some(function (x) { return !!x.ph; });   // 照片先定，人照着照片写
+    var ordered = [{ role: 'system', content: swipeSys(app, n, hasPh) }];
+    // 只喂抽中的那几类（＋总则和反扁平铁律）：群像条目一直在扩，整本塞进去模型也只会挑最顺手的写；分不出类别就整本给
     if (pool) ordered.push({ role: 'system', content: '【圈内群像素材（照这里面的路数现想，别照抄原句）】\n' + (cats.length ? npcPoolPart(pool, cats) : String(pool)) });
-    if (cats.length) ordered.push({ role: 'system', content: '【这一批每个人从哪一类来（类名就是上面群像素材里的小标题）】\n' +
-      cats.map(function (c, i) { var first = -1; for (var k = 0; k < i; k++) if (cats[k] === c) { first = k; break; } return '第 ' + (i + 1) + ' 个：「' + c.t + '」' + (first >= 0 ? '（和第 ' + (first + 1) + ' 个同一类，写成完全不同的另一个人）' : ''); }).join('\n') });
+    if (cats.length || hasPh) ordered.push({ role: 'system', content: swipePlan(slots, hasPh) });
     var card = swipeUserCard(sb);
     if (card) ordered.push({ role: 'system', content: '【User 的主页（他们划到她时看到的就是这些）】\n' + card });
-    var seen = seenPeople(sb), deckNow = ((sb.swipe && Array.isArray(sb.swipe.deck)) ? sb.swipe.deck : []).map(function (p) { return p && p.name; }).filter(Boolean);
+    var seen = seenPeople(sb), deckNow = deck0.map(function (x) { return x.name; }).filter(Boolean);
     if (seen.length || deckNow.length) ordered.push({ role: 'system', content: '【已经出现过的人，这次写不一样的】' + seen.concat(deckNow).join('；') });
     var taken = swipeTaken(sb);
-    var raw1 = await swipeCall(ordered, swipeInstr(false)), list = parseSwipe(raw1, taken);
+    var raw1 = await swipeCall(ordered, swipeInstr(false, n)), list = parseSwipe(raw1, taken);
     var dups = list.dups || 0;
-    if (list.length < 3) {   // 格式坏了 / 撞名太多：重试一次（玩家看不到），两次里取多的那份
+    if (list.length < Math.min(3, n)) {   // 格式坏了 / 撞名太多：重试一次（玩家看不到），两次里取多的那份
       console.warn('[SB-NYC v4] 交友 app 第一次只认出 ' + list.length + ' 张，原始输出：\n' + raw1);
-      var raw2 = await swipeCall(ordered, swipeInstr(true)), list2 = parseSwipe(raw2, taken);
+      var raw2 = await swipeCall(ordered, swipeInstr(true, n)), list2 = parseSwipe(raw2, taken);
       dups = Math.max(dups, list2.dups || 0);
       if (list2.length > list.length) list = list2;
       if (!list.length) console.warn('[SB-NYC v4] 交友 app 重试也没认出来，原始输出：\n' + raw2);
     }
     if (g0 !== _chatGenG) return;   // 生成期间换了聊天：这一批是上一个聊天的
     if (!list.length) {
-      notifyFail(dups ? app + '：这一批写来的都是见过的人，再点一次「再刷一批」试试' : app + ' 没刷出人：模型写回来的主页认不出格式，再点一次「再刷一批」试试');
+      notifyFail(dups ? app + '：这一批写来的都是见过的人，点' + again + '再刷一次' : app + ' 没刷出人：模型写回来的主页认不出格式，点' + again + '再刷一次');
       try { eventEmit('sb_swipe_failed', 'parse'); } catch (e) {}
       return;
     }
-    list.forEach(function (p, i) { p.cat = swipeCatOf(p.cat, cats, i, allCats); });   // 每张记下是哪一类人（匿名统计用）
+    list = swipeSlotted(list, slots, cats, allCats);   // 写长了被截断也没关系：认出几个就放几个
     await updateVariablesWith(function (v) {
       if (!v.sb) return v;
       if (!v.sb.swipe || typeof v.sb.swipe !== 'object') v.sb.swipe = {};
       var s = v.sb.swipe;
       s.deck = (Array.isArray(s.deck) ? s.deck : []).concat(list);
       s.n = (s.n || 0) + 1;
+      if (mode === 'extra') s.xday = day; else s.gday = day;
       return v;
     }, { type: 'chat' });
-    try { eventEmit('sb_swipe_ready', { n: list.length }); } catch (e) {}
+    try { eventEmit('sb_swipe_ready', { n: list.length, mode: mode }); } catch (e) {}
   } catch (e) {
     var em = String((e && e.message) || e);
     notifyFail(/Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再刷，或去⚙️给手机配独立API' : app + ' 出错: ' + em);

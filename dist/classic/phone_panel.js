@@ -6348,6 +6348,14 @@
     '#sbnyc-panel button.sw-mb.keep{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;-webkit-text-fill-color:#fff;}',
     '@keyframes swFade{from{opacity:0;}to{opacity:1;}}',
     '@keyframes swPop{0%{transform:scale(.5);opacity:0;}100%{transform:scale(1);opacity:1;}}',
+    // 主页照片（11-28）：铺满卡片；底下的渐变 + 首字是没照片 / 没加载出来时的样子。配上的人：照片当头像
+    '#sbnyc-panel .sw-ph .sw-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;pointer-events:none;-webkit-user-drag:none;user-select:none;}',
+    '#sbnyc-panel .sw-ph.has-img .sw-ring,#sbnyc-panel .sw-ph.has-img .sw-ini{display:none;}',
+    '#sbnyc-panel .sb-ava.has-img{position:relative;overflow:hidden;}',
+    '#sbnyc-panel .sw-avimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;border-radius:50%;pointer-events:none;}',
+    '#sbnyc-panel .sw-av-st{z-index:1;}',
+    // 今天的人都看完了：雷达停下来，几圈静止的环
+    '#sbnyc-panel .sw-empty.done .sw-radar i{animation:none;opacity:.5;}#sbnyc-panel .sw-empty.done .sw-radar i:nth-child(2){transform:scale(1.55);opacity:.28;}#sbnyc-panel .sw-empty.done .sw-radar i:nth-child(3){transform:scale(2.1);opacity:.12;}',
     '@keyframes swInL{from{transform:rotate(-8deg) translateX(-90px);opacity:0;}to{transform:rotate(-8deg) translateX(10px);opacity:1;}}',
     '@keyframes swInR{from{transform:rotate(8deg) translateX(90px);opacity:0;}to{transform:rotate(8deg) translateX(-10px);opacity:1;}}',
   ].join('\n');
@@ -6393,7 +6401,7 @@
   var currentPage = null;   // 'forum' | 'board:xx' | 'elite' | 'settings'（chatEl 上开着的非聊天页）
   // 🃏 交友 app（SW_APP）的界面状态（只在内存里；牌堆、划过的记录、今天的额度在 sb.swipe）：busy＝在等这一批主页；open＝点开看主页的那张卡；match＝配对成功的那层；
   // anim/drag＝卡片在飞/在手里（这时不重画）；back＝撤回的那张从哪边飞回来；fresh＝新的一批到了还没看（入口上一个小红点）；lim＝「今天的喜欢用完了」那层
-  var _sw = { busy: false, open: '', match: null, anim: false, drag: false, dragEnd: 0, back: '', fresh: false, to: 0, lim: '' };
+  var _sw = { busy: false, open: '', match: null, anim: false, drag: false, dragEnd: 0, back: '', fresh: false, to: 0, lim: '', mode: '', failDay: 0 };   // mode＝在刷哪一种（day / extra）；failDay＝今天这一批没刷出来的那天（那天不再自己重刷）
 
   // ── 灵动岛：平时滚动 User 正在听的歌，有事件时让位给状态文字 ──
   // 歌单由 AI 生成（dm_generator 的 sb_request_playlist，存 sb.playlist，一个聊天生成一次）。
@@ -6673,8 +6681,9 @@
       // 👥 群头像用线条小图标（匿名群是面具），标签行写人数（匿名群只写「匿名」——人数会变，别给玩家一个假的确定感）
       var avaH = seRow ? '✦' : (npc.isGroup ? sbIcon(npc.anon ? 'mask' : 'group', 18) : esc((npc.name.replace(/[^A-Za-z一-鿿]/g, '')[0] || '\xB7').toUpperCase()));
       var ur = npc.unread > 0 ? ' unread' : '';
+      var swAv = npc.swp && !npc.isGroup ? swPhImg(npc.swPh, 'sw-avimg') : '';   // 🃏 交友 app 配上的人：主页照片当头像（没有 / 没加载出来：卡片同一张渐变底）
       var quiet = !!(npc.isGroup && npc.dnd);
-      h += '<div class="sb-dmrow' + ur + (quiet ? ' quiet' : '') + (seRow ? ' se' : '') + (npc.pinned ? ' pinned' : '') + '" data-name="' + esc(npc.name) + '" data-npc="' + esc(npc.name) + '" data-kind="' + npcKind(npc.name, npc) + '"><span class="sb-ava"' + (npc.swp && !npc.isGroup ? ' style="' + swArt(npc.swSeed || npc.name, true) + 'color:#fff;border-color:transparent;"' : '') + '>' + avaH + '</span><div class="sb-dmbody"><div class="sb-dmtop"><b>' + esc(npc.name) + (npc.pinned ? ' <span class="sb-mk-pin">' + sbIcon('pin', 11) + '</span>' : '') + (quiet ? ' <span class="sb-dnd-ic">' + sbIcon('bellOff', 11) + '</span>' : '') + '</b><em>' + esc(npc.last_contact || '') + '</em></div>';
+      h += '<div class="sb-dmrow' + ur + (quiet ? ' quiet' : '') + (seRow ? ' se' : '') + (npc.pinned ? ' pinned' : '') + '" data-name="' + esc(npc.name) + '" data-npc="' + esc(npc.name) + '" data-kind="' + npcKind(npc.name, npc) + '"><span class="sb-ava' + (swAv ? ' has-img' : '') + '"' + (npc.swp && !npc.isGroup ? ' style="' + swArt(npc.swSeed || npc.name, true) + 'color:#fff;border-color:transparent;"' : '') + '>' + avaH + swAv + '</span><div class="sb-dmbody"><div class="sb-dmtop"><b>' + esc(npc.name) + (npc.pinned ? ' <span class="sb-mk-pin">' + sbIcon('pin', 11) + '</span>' : '') + (quiet ? ' <span class="sb-dnd-ic">' + sbIcon('bellOff', 11) + '</span>' : '') + '</b><em>' + esc(npc.last_contact || '') + '</em></div>';
       var tagsR = npc.isGroup
         ? (npc.anon ? '匿名' : ((npc.members || []).length + ' 人'))
         : (npc.archetype || '') + (npc.blocked ? (npc.archetype ? ' · ' : '') + '⛔ 已拉黑你' : '');
@@ -7382,7 +7391,11 @@
   }
 
   // ══ 🃏 交友 app（2026-11-28）：同城交友 app，一叠主页左右划 ══
-  // 一次请求写 6 张主页（dm_generator 的 sb_request_swipe）；牌堆和划过的记录存 sb.swipe，重开手机、刷新页面都不重新生成（每一批都是玩家的一次调用）。
+  // 一天一刷（11-28 晚，Fan：「不要一组一次AI，一次生成完一天的不行吗」）：剧情里每到新的一天，第一次打开 app 就请生成器写今天附近的人
+  // （dm_generator 的 sb_request_swipe {mode:'day'}，一次调用写一天的人数；昨天没划完的人留着，第二天只补差的那几个）。今天的人都划完了＝「今天的人都看完了，明天再来」。
+  // 牌堆、划过的记录、哪天刷过（gday）都存 sb.swipe，重开手机、刷新页面都不重新生成。
+  // 主页照片（11-28，照声色片场立绘那套）：生成器先给每个人挑好照片（photos.json 图库），再让模型照着照片写人；人身上只存照片 id（ph），地址这边按图库现拼。
+  // 照片只有真被划过（喜欢 / 超级喜欢 / 跳过）才算用过：sb.swipe.seen 记「照片 id → 划掉它的那个剧情日」，生成器挑照片时先用这份存档没划过的。
   // 每张主页带一个藏着的 match（生成时定，大多数会配上）。右滑 / 超级喜欢 + 配上 → 进通讯录（整份主页当 bio）→ TA 先发第一条私信
   // （sb_request_dm 点名 TA，和论坛评论区来的人同一条路：生成器把 bio 原样喂给私信副轨）。没配上：什么都不发生，卡片离开。
   // ↺ 撤回上一张不花钱；配上了的撤不回（人已经进了私信）。
@@ -7398,9 +7411,9 @@
     me: 'User（一个在 S 市的 sugar baby）',
     uP: '她',            // User 的代词（第一条私信的请求里用）
     offerH: '他开的条件',
-    firstT: '看看附近都有谁', firstS: '一次刷出 6 个人。右滑喜欢，左滑跳过，点星星是超级喜欢——对方会知道。',
-    emptyT: '附近暂时没有新的人了', emptyS: '再刷一批，看看还有谁',
-    busyT: '正在找附近的人…', busyS: '一次刷 6 个人，要等一小会儿',
+    busyT: '正在找附近的人…', busyS: '今天附近的人一次刷出来，要等一小会儿',
+    doneT: '今天的人都看完了，明天再来', doneS: '故事走到下一天，附近会来一批新的人。',
+    failT: '附近的人没刷出来', failS: '刚才那一次没成（原因在弹出的提示里），再试一次看看',
     match: '你和 {n} 互相喜欢', matchSup: '你点的超级喜欢，{n} 收到了，也喜欢你',
     limT: { R: '今天的喜欢用完了', S: '今天的超级喜欢用完了' },
     limS: '每天 ' + SW_DAY_LIKES + ' 个喜欢、' + SW_DAY_SUPERS + ' 个超级喜欢，故事走到下一天就恢复。不喜欢的照样可以左滑。',
@@ -7418,19 +7431,99 @@
     if (dir === 'S') nq.sup = Math.max(0, nq.sup + delta); else if (dir === 'R') nq.like = Math.max(0, nq.like + delta);
     swWrite(function (s) { s.quota = JSON.parse(JSON.stringify(nq)); });
   }
-  // 匿名统计（swipe_stats 表）：只传 卡 + 这张是哪一类人 + 左滑/右滑/超级喜欢。不传名字、聊天、钱包，不带任何能认出人的东西。
-  // 发了就不管：表不在、断网、联机全关、设置里关了——一律静默，不挡界面
+  // 匿名统计（swipe_stats 表）：只传 卡 + 这张是哪一类人 + 哪张照片 + 左滑/右滑/超级喜欢。不传名字、聊天、钱包，不带任何能认出人的东西。
+  // 发了就不管：表不在、断网、联机全关、设置里关了——一律静默，不挡界面。
+  // photo 那一栏和 exhausted 是 11-28 加的（服务器建表-刷一刷统计-照片.sql）：表还没迁移时，带照片的那一条被拒（HTTP 400）就去掉照片再发一次，这次打开期间都不再带
   function swStatsOn() { try { return VIEW.localStorage.getItem('sbnyc_swstats') !== '0'; } catch (e) { return true; } }
+  var _swSt = { noPhoto: false, noExh: false, exhBusy: '' };
+  function swStatSend(body) { return srvFetch('swipe_stats', { method: 'POST', prefer: 'return=minimal', body: body }); }
   function swStat(p, dir) {
     var cat = String((p && p.cat) || '').trim().slice(0, 80);
     if (!cat || !swStatsOn() || onlineCfg().off) return;
-    try { srvFetch('swipe_stats', { method: 'POST', prefer: 'return=minimal', body: { card: SW_STAT_CARD, category: cat, action: dir === 'S' ? 'super' : (dir === 'R' ? 'like' : 'pass') } }).catch(function () {}); } catch (e) {}
+    var body = { card: SW_STAT_CARD, category: cat, action: dir === 'S' ? 'super' : (dir === 'R' ? 'like' : 'pass') };
+    var ph = String((p && p.ph) || '').slice(0, 80);
+    if (ph && !_swSt.noPhoto) body.photo = ph;
+    try {
+      swStatSend(body).catch(function (e) {
+        if (!body.photo || !/HTTP 400/.test(String((e && e.message) || e))) return;
+        _swSt.noPhoto = true;
+        try { swStatSend({ card: body.card, category: body.category, action: body.action }).catch(function () {}); } catch (e2) {}
+      });
+    } catch (e) {}
+  }
+  // 这张卡图库里的照片，这份存档全都划过一遍了：发一条 exhausted（每份存档、每一版图库只发一次；图库加了图＝新的一版）
+  function swPoolVer(list) { var ids = list.map(function (e) { return e.id; }).sort(); return SW_STAT_CARD + '-' + ids.length + '-' + swHash(ids.join('|')).toString(36); }
+  function swCheckExhausted() {
+    var list = _swPh.list;
+    if (!list || !list.length || _swSt.noExh) return;
+    var seen = swSeen();
+    for (var i = 0; i < list.length; i++) if (seen[list[i].id] == null) return;
+    var pv = swPoolVer(list);
+    if (swData().exh === pv || _swSt.exhBusy === pv || !swStatsOn() || onlineCfg().off) return;
+    _swSt.exhBusy = pv;
+    try {
+      swStatSend({ card: SW_STAT_CARD, category: '照片全部刷过', action: 'exhausted', photo: pv.slice(0, 80) }).then(function () {
+        _swSt.exhBusy = ''; swWrite(function (s) { s.exh = pv; });
+      }, function () { _swSt.exhBusy = ''; _swSt.noExh = true; });   // 表还不认 exhausted（迁移没跑）：这次打开期间不再发，存档里也不记，下次打开再试
+    } catch (e) { _swSt.exhBusy = ''; }
   }
   // 变量和镜像各跑一遍同一个改法（同 toyWrite）。改法要写成「跑两遍也一样」：按 id 删、按 id 补，不用 shift/push——镜像和变量是同一个对象时也不会删两张
   function swWrite(fn) {
     if (state) { if (!state.swipe || typeof state.swipe !== 'object') state.swipe = {}; fn(state.swipe); }
     return SBupdate(function (v) { if (!v.sb) return v; if (!v.sb.swipe || typeof v.sb.swipe !== 'object') v.sb.swipe = {}; fn(v.sb.swipe); return v; });
   }
+  // ── 主页照片的图库（photos.json，11-28）：一个公开 GitHub 仓库走 jsDelivr ──
+  // 图库里一张照片一行 {id, card, sex, looks, mommy, style, kind, desc, file|url, w, h}：file 是仓库里的相对路径，url 是别的仓库的整条地址（声色片场的立绘）。
+  // jsDelivr 不收 50 MB 以上的仓库，图多了会分几个仓库：条目带 repo 键（不带＝main），PHOTO_REPOS 加一行就行。人身上只存 id，换仓库老存档不用动。
+  // 拉不到图库（还没建仓库、断网、jsDelivr 抽风）：照旧画渐变底 + 首字。
+  var PHOTO_REPOS = { main: 'https://hieylivlsdmyznviumht.supabase.co/storage/v1/object/public/swipe-photos/' };   // 照片放在我们 Supabase 的公开桶 swipe-photos（11-29 Fan：GitHub 国内常被墙；和 dm_generator 里同一行一起改）
+  try { var _phO = (DOC.defaultView || window).SB_PHOTO_REPOS || window.SB_PHOTO_REPOS; if (_phO && _phO.main) PHOTO_REPOS = _phO; } catch (e) {}   // 测试台把它指到本地图库
+  var PHOTO_INDEX = PHOTO_REPOS.main + 'photos.json';
+  var _swPh = { list: null, map: null, at: 0, p: null, failAt: 0 };
+  function swPhotoUrl(e) {
+    if (!e) return '';
+    if (e.url) return String(e.url);
+    var b = PHOTO_REPOS[e.repo || 'main'] || PHOTO_REPOS.main;
+    return e.file ? b + String(e.file).replace(/^\/+/, '') : '';
+  }
+  function swPhotoLoad(force) {
+    if (_swPh.p) return _swPh.p;
+    if (_swPh.list && !force) return Promise.resolve(_swPh.list);
+    if (_swPh.failAt && Date.now() - _swPh.failAt < 60000) return Promise.resolve(_swPh.list || []);   // 刚失败过：一分钟内不再拉
+    var pr;
+    try { pr = Promise.resolve(fetch(PHOTO_INDEX)).then(function (r) { if (!r || !r.ok) throw new Error('HTTP ' + (r && r.status)); return r.json(); }); } catch (e) { pr = Promise.reject(e); }
+    _swPh.p = pr.then(function (a) {
+      var list = [], map = {};
+      (Array.isArray(a) ? a : []).forEach(function (e) {
+        if (!e || typeof e !== 'object' || e.card !== SW_STAT_CARD) return;
+        var id = String(e.id || '').slice(0, 80), u = swPhotoUrl(e);
+        if (id && u && !map[id]) { map[id] = { id: id, u: u }; list.push(map[id]); }
+      });
+      _swPh.list = list; _swPh.map = map; _swPh.at = Date.now(); _swPh.failAt = 0; _swPh.p = null;
+      swPhotoArrived();
+      return list;
+    }, function () { _swPh.failAt = Date.now(); _swPh.p = null; return _swPh.list || []; });
+    return _swPh.p;
+  }
+  // 照片 id → 地址。图库还没到：先空着（画渐变），到了重画一次
+  function swPhotoSrc(id) {
+    if (!id) return '';
+    if (!_swPh.map) { swPhotoLoad(); return ''; }
+    var e = _swPh.map[id];
+    if (!e && Date.now() - _swPh.at > 600000) swPhotoLoad(true);   // 生成器拿到的图库更新（还在加图）：隔十分钟再拉一次
+    return e ? e.u : '';
+  }
+  function swPhotoArrived() {
+    try {
+      if (swOnPage()) { if (!_sw.drag && !_sw.anim && !_sw.match) openSwipe(); }
+      else if (chatEl.style.display === 'none') render();
+    } catch (e) {}
+  }
+  function swPhImg(id, cls) { var u = swPhotoSrc(id); return u ? '<img class="' + cls + '" src="' + esc(u) + '" alt="" draggable="false" decoding="async">' : ''; }
+  // 图没加载出来（地址坏了、断网）：拿掉这张图，底下的渐变 + 首字露出来（整个面板一个捕获监听，挂在 sb_swipe_ready 旁边）
+  function swPhotoBad(img) { var pa = img && img.parentNode; if (!pa) return; if (pa.classList) pa.classList.remove('has-img'); pa.removeChild(img); }
+  function swSeen() { var s = swData().seen; return (s && typeof s === 'object') ? s : {}; }
+  function swDayDone() { return swData().gday === swDay(); }   // 今天这一批已经刷过了
   // 照片位：没有真照片，按名字种一张——两色渐变（挑过的配色对，不出土色）+ 两团光 + 一层细纹理，正中一个大首字（和通讯录头像同一个取字法）
   var SW_PAL = [[340, 18], [282, 322], [222, 262], [192, 228], [24, 352], [200, 166], [258, 300], [8, 38], [164, 204], [300, 346], [44, 14], [232, 196]];
   function swHash(s) { var h = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -7456,7 +7549,8 @@
   function swCardHtml(p, depth) {
     var tags = (p.tags || []).map(function (t) { return '<i>' + esc(t) + '</i>'; }).join('');
     var h = '<div class="sw-card ' + (depth === 0 ? 'top' : (depth === 1 ? 'next' : 'third')) + '" data-id="' + esc(p.id) + '">';
-    h += '<div class="sw-top"><div class="sw-ph" style="' + swArt(p.name) + '"><span class="sw-ring"></span><span class="sw-ini' + swCjk(swIni(p.name)) + '">' + esc(swIni(p.name)) + '</span></div><div class="sw-shade"></div>';
+    var img = swPhImg(p.ph, 'sw-img');   // 主页照片；没有 / 没加载出来：渐变底 + 首字
+    h += '<div class="sw-top"><div class="sw-ph' + (img ? ' has-img' : '') + '" style="' + swArt(p.name) + '"><span class="sw-ring"></span><span class="sw-ini' + swCjk(swIni(p.name)) + '">' + esc(swIni(p.name)) + '</span>' + img + '</div><div class="sw-shade"></div>';
     h += '<span class="sw-stamp like">LIKE</span><span class="sw-stamp nope">NOPE</span><span class="sw-stamp super">SUPER LIKE</span>';
     h += '<div class="sw-meta"><div class="sw-nm"><b>' + esc(p.name) + '</b>' + (p.age ? '<span>' + esc(p.age) + '</span>' : '') + '</div>';
     if (p.job) h += '<div class="sw-line">' + sbIcon('brief', 14) + '<span>' + esc(p.job) + '</span></div>';
@@ -7471,18 +7565,21 @@
     if (p.q || p.a) h += '<div class="sw-qa"><small>' + esc(p.q || '') + '</small><b>' + esc(p.a || '') + '</b></div>';
     return h + '</div></div>';
   }
-  function swEmptyHtml(seen) {
-    var t = _sw.busy ? SW_COPY.busyT : (seen ? SW_COPY.emptyT : SW_COPY.firstT);
-    var s = _sw.busy ? SW_COPY.busyS : (seen ? SW_COPY.emptyS : SW_COPY.firstS);
-    return '<div class="sw-empty' + (_sw.busy ? ' busy' : '') + '"><div class="sw-radar"><i></i><i></i><i></i><span class="sw-me' + swCjk(swMeIni()) + '">' + esc(swMeIni()) + '</span></div>' +
-      '<b>' + esc(t) + '</b><small>' + esc(s) + '</small>' +
-      '<button class="sw-go" data-sw="go"' + (_sw.busy ? ' disabled' : '') + '>' + (_sw.busy ? '找人中…' : (seen ? '再刷一批' : '开始刷')) + '</button></div>';
+  // 牌堆空了的那一屏：busy＝在刷今天的人；done＝今天的人都划完了；fail＝今天这一批没刷出来（给一个「再试一次」）
+  function swEmptyHtml() {
+    var k = _sw.busy ? 'busy' : (swDayDone() ? 'done' : (_sw.failDay === swDay() ? 'fail' : 'busy'));
+    var t = SW_COPY[k + 'T'], s = SW_COPY[k + 'S'], btn = '';
+    if (k === 'busy') btn = '<button class="sw-go" data-sw="go" disabled>找人中…</button>';
+    else if (k === 'fail') btn = '<button class="sw-go" data-sw="go">再试一次</button>';
+    else { var ex = swDoneExtra(); if (ex) { s = ex.s; btn = ex.btn; } }
+    return '<div class="sw-empty ' + k + '"><div class="sw-radar"><i></i><i></i><i></i><span class="sw-me' + swCjk(swMeIni()) + '">' + esc(swMeIni()) + '</span></div>' +
+      '<b>' + esc(t) + '</b><small>' + esc(s) + '</small>' + btn + '</div>';
   }
   function swMatchHtml(m) {
     var npc = state && state.npcs && state.npcs[m.name];
     return '<div class="sw-match"><div class="sw-mk">matched</div><div class="sw-mt">配上了</div>' +
       '<div class="sw-ms">' + esc((m.sup ? SW_COPY.matchSup : SW_COPY.match).replace('{n}', m.name)) + '</div>' +
-      '<div class="sw-avs"><span class="sw-av me' + swCjk(swMeIni()) + '">' + esc(swMeIni()) + '</span><span class="sw-av them' + swCjk(swIni(m.seed || m.name)) + '" style="' + swArt(m.seed || m.name, true) + '">' + esc(swIni(m.seed || m.name)) +
+      '<div class="sw-avs"><span class="sw-av me' + swCjk(swMeIni()) + '">' + esc(swMeIni()) + '</span><span class="sw-av them' + swCjk(swIni(m.seed || m.name)) + '" style="' + swArt(m.seed || m.name, true) + '">' + esc(swIni(m.seed || m.name)) + swPhImg(m.ph, 'sw-avimg') +
       (m.sup ? '<em class="sw-av-st">' + sbIcon('star5', 13) + '</em>' : '') + '</span></div>' +
       '<div class="sw-mh">' + (swReplied(npc) ? 'TA 发来了第一条消息' : 'TA 正在给你写第一条消息…') + '</div>' +
       '<button class="sw-mb go" data-sw="chat">发消息</button><button class="sw-mb keep" data-sw="keep">继续刷</button></div>';
@@ -7493,11 +7590,13 @@
     if (currentPage === 'swipe' && _sw.open) { var oc = chatEl.querySelector('.sw-card.top'); if (oc) keepTop = oc.scrollTop; }
     currentPage = 'swipe'; currentChatName = null;
     if (_sw.fresh) { _sw.fresh = false; }
+    swDaily();   // 剧情里新的一天第一次打开：请生成器写今天的人（昨天留下的够数就不花调用）
+    swPhotoLoad();   // 主页照片的图库：先拉着（到了会再画一次）
     var deck = swDeck(), hist = swHist(), last = hist[hist.length - 1];
-    var h = pageHeader(SW_APP, (SW_APP_EN ? SW_APP_EN + ' · ' : '') + SW_COPY.sub + (deck.length ? ' · 还有 ' + deck.length + ' 人' : ''), false, sbIcon('swipe', 15) + ' ').replace('class="sb-ch"', 'class="sb-ch sw-hd"');   // sw-hd：拖着的卡片从标题栏底下过
+    var h = pageHeader(SW_APP, (SW_APP_EN ? SW_APP_EN + ' · ' : '') + SW_COPY.sub + (deck.length ? ' · 还有 ' + deck.length + ' 人' : '') + (_sw.busy && deck.length ? ' · 正在找人…' : ''), false, sbIcon('swipe', 15) + ' ').replace('class="sb-ch"', 'class="sb-ch sw-hd"');   // sw-hd：拖着的卡片从标题栏底下过
     h += '<div class="sw-page"><div class="sw-deck">';
     if (deck.length) { for (var i = Math.min(deck.length, 3) - 1; i >= 0; i--) h += swCardHtml(deck[i], i); }
-    else h += swEmptyHtml(hist.length > 0);
+    else h += swEmptyHtml();
     h += '</div>';
     var off = deck.length ? '' : ' disabled';
     h += '<div class="sw-acts">' +
@@ -7528,7 +7627,8 @@
       if (k === 'I') { var c0 = chatEl.querySelector('.sw-card.top'); if (c0) swToggleOpen(c0); }
       else if (k === 'U') swUndo();
       else if (k === 'L' || k === 'R' || k === 'S') swButton(k);
-      else if (k === 'go') swAsk();
+      else if (k === 'go') swAsk('day');
+      else if (k === 'more') swAsk('extra');
       else if (k === 'chat') {
         var m = _sw.match, np = m && state && state.npcs && state.npcs[m.name];
         _sw.match = null;
@@ -7645,6 +7745,7 @@
     if (!p) { openSwipe(); return; }
     var matched = (dir === 'R' || dir === 'S') && !!p.match;
     var rec = { p: JSON.parse(JSON.stringify(p)), d: dir, m: matched, ts: Date.now(), day: swDay() };
+    if (p.ph && swSeen()[p.ph] != null) rec.php = swSeen()[p.ph];   // 这张照片以前哪天划过（撤回时还原）
     if (dir !== 'L') swQuotaSet(dir, 1);
     swStat(p, dir);
     if (matched) rec.who = swMatchContact(p, dir === 'S');
@@ -7653,8 +7754,10 @@
       var hs = Array.isArray(s.hist) ? s.hist : [];
       if (!hs.some(function (x) { return x && x.ts === rec.ts && x.p && x.p.id === p.id; })) hs.push(JSON.parse(JSON.stringify(rec)));
       s.hist = hs.length > SW_HIST_MAX ? hs.slice(-SW_HIST_MAX) : hs;
+      if (p.ph) { if (!s.seen || typeof s.seen !== 'object') s.seen = {}; s.seen[p.ph] = rec.day; }   // 照片真被划过了才算用过
     });
-    if (matched) _sw.match = { name: rec.who, seed: p.name, sup: dir === 'S' };
+    swCheckExhausted();
+    if (matched) _sw.match = { name: rec.who, seed: p.name, sup: dir === 'S', ph: p.ph || '' };
     openSwipe();
   }
   function swUndo() {
@@ -7662,10 +7765,11 @@
     var hist = swHist(), last = hist[hist.length - 1];
     if (!last || !last.p) return;
     if (last.m) { toast('info', '配上的人撤不回了，TA 已经在私信里'); return; }
-    var p = JSON.parse(JSON.stringify(last.p)), ts = last.ts;
+    var p = JSON.parse(JSON.stringify(last.p)), ts = last.ts, php = last.php;
     if (last.d !== 'L' && last.day === swDay()) swQuotaSet(last.d, -1);   // 撤回一张喜欢＝还回一个（昨天的那张撤回来不还：今天的额度是新的）
     swWrite(function (s) {
       s.hist = (Array.isArray(s.hist) ? s.hist : []).filter(function (x) { return !(x && x.ts === ts && x.p && x.p.id === p.id); });
+      if (p.ph && s.seen && typeof s.seen === 'object') { if (php == null) delete s.seen[p.ph]; else s.seen[p.ph] = php; }   // 撤回：这张照片又没被划过了
       var d = Array.isArray(s.deck) ? s.deck : [];
       if (!d.some(function (x) { return x && x.id === p.id; })) d.unshift(JSON.parse(JSON.stringify(p)));
       s.deck = d;
@@ -7682,6 +7786,7 @@
     if (p.offer) bits.push(SW_COPY.offerH + '：' + p.offer);
     if (p.tags && p.tags.length) bits.push('标签：' + p.tags.join('、'));
     if (p.q || p.a) bits.push('主页问答：「' + (p.q || '') + '」——「' + (p.a || '') + '」');
+    if (p.phd) bits.push('主页照片：' + p.phd);
     return '在「' + SW_APP + '」（' + SW_COPY.app + '）上和 User 配对成功的人。TA 主页上写的——' + bits.join('；') + '。' +
       SW_COPY.me + '在 app 上' + (sup ? '给 TA 点了「超级喜欢」（TA 收到了提示，知道对方是专门点了星星的）' : '右滑了 TA') + '，TA 也右滑了回来，两人配上了。' +
       '主页是 TA 自己对外的说法；TA 是谁、开什么条件、说话什么调调，以这份主页为准。';
@@ -7697,7 +7802,7 @@
     var fresh = {
       name: name, archetype: SW_APP, persistent: false, engaged: false,
       total_transfers: 0, relationship: 0, unlocked: true,
-      last_contact: nowT(), last_ts: Date.now(), unread: 0, last_message: '', dm_history: [sysLine], bio: swBio(p, sup), swp: 1, swSeed: p.name,
+      last_contact: nowT(), last_ts: Date.now(), unread: 0, last_message: '', dm_history: [sysLine], bio: swBio(p, sup), swp: 1, swSeed: p.name, swPh: p.ph || '',
     };
     SBupdate(function (v) {
       if (!v.sb) return v; if (!v.sb.npcs) v.sb.npcs = {};
@@ -7721,15 +7826,21 @@
   }
   function swVipHtml() { return ''; }   // SD 卡在这里放「黑金会员」；这张卡没有
   function swBuyVip() {}
-  function swAsk() {
+  function swDoneExtra() { return null; }   // 一掷千金在这里放「黑金会员再刷一批」；这张卡没有
+  // 请生成器写人：mode 'day'＝今天这一批（补到一天的人数，差几个生成器自己算）；'extra'＝一掷千金黑金会员多刷的那一批
+  function swAsk(mode, quiet) {
     if (_sw.busy || !state) return;
-    _sw.busy = true;
+    _sw.busy = true; _sw.mode = mode === 'extra' ? 'extra' : 'day';
+    if (_sw.mode === 'day') _sw.failDay = 0;
     clearTimeout(_sw.to);
-    _sw.to = setTimeout(function () { if (_sw.busy) { _sw.busy = false; if (currentPage === 'swipe') openSwipe(); } }, 300000);   // 生成器一直没回音（脚本没装上之类）：五分钟后按钮放开
+    _sw.to = setTimeout(function () { if (_sw.busy) { swAskDone(false); if (swOnPage() && !_sw.drag && !_sw.anim) openSwipe(); } }, 600000);   // 生成器一直没回音（脚本没装上之类）：十分钟后放开（一次写一天的人，慢的模型要好几分钟）
     setStatus('🃏 正在找附近的人…');
-    SBemit('sb_request_swipe', { n: 6, app: SW_APP });
-    if (currentPage === 'swipe') openSwipe();
+    SBemit('sb_request_swipe', { app: SW_APP, mode: _sw.mode });
+    if (!quiet && currentPage === 'swipe') openSwipe();
   }
+  function swAskDone(ok) { var m = _sw.mode; clearTimeout(_sw.to); _sw.busy = false; _sw.mode = ''; if (!ok && m === 'day') _sw.failDay = swDay(); }   // 今天这一批没成：今天不再自己重刷，等玩家点「再试一次」
+  // 剧情里新的一天第一次打开：今天还没刷过、没在刷、今天也没失败过 → 请生成器写今天的人（不重画，openSwipe 自己接着画）
+  function swDaily() { if (!_sw.busy && !swDayDone() && _sw.failDay !== swDay()) swAsk('day', true); }
   function swOnPage() { return currentPage === 'swipe' && chatEl.style.display !== 'none'; }
 
   // 评论区每条后面挂的「💌 私信」（从 SD 版移植）：只带下标（帖子ts + 第几条），名字里有引号也弄不坏 attribute
@@ -9297,7 +9408,7 @@
     h += '<div style="display:flex;margin:4px 14px 10px;"><button class="sb-abtn" id="sbnyc-on-toggle" style="flex:1;">' + (oc.off ? '🔌 联机已全关（点我打开）' : '🌐 联机已开（点我全关）') + '</button></div>';
     h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">起个排行榜名字，点「更新我的排名」就能上全服榜。联机只做两件事：拉全服橱窗上新、你主动点更新时上传 名字+余额数字。私信、剧情、人设永远不上传。全关后本卡零网络请求。</div>';
     h += '<div style="display:flex;margin:4px 14px 6px;"><button class="sb-abtn" id="sbnyc-swstats-toggle" style="flex:1;">📊 匿名统计：' + (swStatsOn() ? '开（点我关）' : '关（点我开）') + '</button></div>';
-    h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">' + esc(SW_APP) + ' 会匿名上传：刷到的是哪一类人、左滑还是右滑。不传名字、聊天和钱包。</div>';
+    h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">' + esc(SW_APP) + ' 会匿名上传：刷到的是哪一类人、哪张照片、左滑还是右滑。不传名字、聊天和钱包。</div>';
     // 数据导入导出 + 回档（来自 UWU 老师：换聊天/开新档时迁移记录用）
     // 硬化点（合并时加）：import/reset 的 SBupdate 保留整个变量根 v、只改 v.sb，绝不用 {sb:X} 整替——防误删别的扩展存的顶层聊天变量
     h += '<div class="sb-sec" style="margin-top:16px;">数据 · Data</div>';
@@ -11260,6 +11371,8 @@
       return (panel.classList.contains('open') && chatEl.style.display !== 'none' && currentPage == null && currentChatName) ? currentChatName : null;
     },
     isOpen: function () { return panel.classList.contains('open'); },
+    // 🃏 交友 app 配上的人的主页照片地址（11-28 新增，apiVersion 照旧 1，外挂用 typeof 判断）。图库没到 / 没照片＝空串
+    photoOf: function (name) { var n = state && state.npcs && state.npcs[String(name || '')]; return (n && n.swp && !n.isGroup && n.swPh) ? swPhotoSrc(n.swPh) : ''; },
     openChat: function (name) {
       name = String(name || '');
       loadState();
@@ -11670,17 +11783,23 @@
   });
   // 🃏 交友 app：一批主页到了 / 没刷出来（失败的原因生成器已经 toast 过了，这里只把按钮放开）
   SBon('sb_swipe_ready', function (d) {
-    clearTimeout(_sw.to); _sw.busy = false;
+    var m = _sw.mode;
+    swAskDone(true);
     loadState();
+    if (m === 'day' && !swDayDone()) _sw.failDay = swDay();   // 回话了今天却还没记上（生成器是旧版、不认一天一刷）：今天不再自己重刷，免得一直花调用
     var n = (d && d.n) || 0;
-    setStatus('🃏 附近来了 ' + n + ' 个新的人');
-    if (swOnPage()) { if (!_sw.drag && !_sw.anim) openSwipe(); }
-    else { _sw.fresh = true; toast('success', '🃏 ' + SW_APP + '：附近来了 ' + n + ' 个新的人'); if (chatEl.style.display === 'none') render(); }
+    if (n) setStatus('🃏 附近来了 ' + n + ' 个新的人');
+    setTimeout(function () {   // 生成器可能当场回话（今天已经刷过、不花调用）：等这一轮事件走完再重画
+      if (swOnPage()) { if (!_sw.drag && !_sw.anim) openSwipe(); }
+      else if (n) { _sw.fresh = true; toast('success', '🃏 ' + SW_APP + '：附近来了 ' + n + ' 个新的人'); if (chatEl.style.display === 'none') render(); }
+    }, 0);
   });
   SBon('sb_swipe_failed', function () {
-    clearTimeout(_sw.to); _sw.busy = false;
-    if (swOnPage() && !_sw.drag && !_sw.anim) openSwipe();
+    swAskDone(false);
+    setTimeout(function () { if (swOnPage() && !_sw.drag && !_sw.anim) openSwipe(); }, 0);
   });
+  // 主页照片 / 配上的人的头像没加载出来：拿掉那张图，露出底下的渐变 + 首字（error 不冒泡，用捕获）
+  try { panel.addEventListener('error', function (e) { var t = e && e.target; if (t && t.tagName === 'IMG' && /(^|\s)sw-(img|avimg)(\s|$)/.test(t.className || '')) swPhotoBad(t); }, true); } catch (e) {}
   SBon('sb_playlist', function (songs) {
     if (Array.isArray(songs) && songs.length) {
       PLAYLIST = songs; songIdx = 0;
@@ -11726,7 +11845,7 @@
       try { toyStopLocal(); TK.sig = undefined; } catch (e) {}   // 上一个聊天里戴着的玩具：本地停掉，不把它的进度写进新聊天；新聊天的由 loadState → toySync 接上
       _seenThem = {}; _grpAutoFired = {}; _grpPick = {}; _grpCands = []; _impResults = []; _pendingTrs = {};
       _onTaxReady = null; _bookPending = null; _windfall = 0; _expShow = []; _calMonthOffset = 0; _msel = null;
-      clearTimeout(_sw.to); _sw.busy = false; _sw.open = ''; _sw.match = null; _sw.anim = false; _sw.drag = false; _sw.back = ''; _sw.fresh = false; _sw.lim = '';   // 🃏 交友 app：上一个聊天的「在找人」「配上了」不带过来
+      clearTimeout(_sw.to); _sw.busy = false; _sw.open = ''; _sw.match = null; _sw.anim = false; _sw.drag = false; _sw.back = ''; _sw.fresh = false; _sw.lim = ''; _sw.mode = ''; _sw.failDay = 0;   // 🃏 交友 app：上一个聊天的「在找人」「配上了」不带过来
       plRequested = false;   // 新聊天没歌单就请求一次（和刚载入脚本一样）
       currentPage = null; currentChatName = null;
       try { chatEl.style.display = 'none'; chatEl.innerHTML = ''; root.style.display = ''; } catch (e) {}
