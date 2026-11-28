@@ -2124,7 +2124,11 @@ async function generateOnce(sb, plot, n, reason, strict, group, plan, targets) {
   var voiceCard = RANDOM_ONLY ? '· ' + VOICES['Akuma'] : Object.keys(VOICES).map(function (k) { return '· ' + VOICES[k]; }).join('\n');
   if (sb.sugarelite && sb.sugarelite.subscribed) voiceCard += (voiceCard ? '\n' : '') + '· ' + VOICE_SE;   // S.是订阅服务不是剧情角色，专场照常在岗
   // 随机NPC素材：直读世界书"03 SB群像库"（S市全量池），读不到才用脚本内精简版兜底
-  var randomGuide = await wbContent('npc random', RANDOM_NPC_GUIDE);
+  // 🧭 陌生人专场（主线隔几拍自动塞的新陌生人；神人变体也算）：群像只喂随机几类＋配料（性格/入行原因/癖好），神人专场只喂「神人线下邀约」那一节。
+  //    条目越扩越长，整本喂进去模型也只挑最顺手的那几类写。其余轮次照旧整本
+  var weirdoG = !!reason && reason.indexOf('全新陌生神人的开场') !== -1;
+  var strangerOnlyG = weirdoG || (!!reason && reason.indexOf('全新陌生SB的开场') !== -1);
+  var randomGuide = strangerOnlyG ? npcStrangerPool(await npcPoolText(), weirdoG) : await wbContent('npc random', RANDOM_NPC_GUIDE);
   var sys1 =
     '你是 Sugar Daddy 模拟器里"手机私信"的生成器。任务：生成几条 NPC 发给玩家(User)的私信。\n\n' +
     (RANDOM_ONLY
@@ -2242,7 +2246,11 @@ async function generateOnce(sb, plot, n, reason, strict, group, plan, targets) {
 
   // （闭集锁 soloLock / 刷新 isRefresh 在函数开头算好了：一对一判定也要用）
   // 陌生人专场：主线每隔几拍自动塞的"新陌生SB开场"。空历史=零串号风险，但必须彻底关掉已有联系人通道
-  var strangerOnly = !!reason && reason.indexOf('全新陌生SB的开场') !== -1;
+  // 🤪 神人变体（WEIRDO_REASON）也是陌生人专场：已有联系人通道照样全关，只换最后那段开场写法
+  var weirdo = !!reason && reason.indexOf('全新陌生神人的开场') !== -1;
+  var strangerOnly = weirdo || (!!reason && reason.indexOf('全新陌生SB的开场') !== -1);
+  // 🧭 陌生人专场：告诉它之前来过谁（名字＋身份一小段，最近 30 个），不然每次都是同一路人。放成单独一块，不拼进 reason（reason 要按固定 NPC 名字查档案，「L.A.」这种字会误配）
+  if (strangerOnly) { var seenS = seenHint(sb); if (seenS) ordered.push({ role: 'system', content: '【' + seenS.replace('：', '】') }); }
 
   var refreshHint = !isRefresh ? ''
     : (openRefresh && targets.length)
@@ -2299,6 +2307,8 @@ async function generateOnce(sb, plot, n, reason, strict, group, plan, targets) {
         ? '这一轮只有 ' + solo + ' 在回，每一行都以「' + solo + '|」开头（如 ' + solo + '|text|……§ / ' + solo + '|image|……§），不要写别的。'
         : '每条一行，行首写回话那个人自己的名字（如 ' + exName + '|text|……§），不要写别的。') +
       '唯一例外是 📅|sched 行程行——它不是角色，是系统记账：这一轮敲定了约会/预约，或 User 让 TA 记行程/提醒，照样在最后补上那一行，否则行程表里什么都没有。'
+    : weirdo
+      ? '本轮只生成 1 个全新陌生神人的开场：这人不是来做 SB 的，从随机NPC素材库「神人线下邀约」那一节里现编一个。先单独一行报上标签（行首是这人给自己起的昵称，格式和示例里 小鹿_大三|tag|学生·怯生生 一样，标签写清是哪路神人），紧接着 1-2 行这人主动发来的私信、行首还是这个昵称。私信里带一个具体的线下邀约：什么时候、在哪、要 User 干什么，能给什么回报有就说。这人还不认识 User，只管开口约，去不去由 User 自己定。这一轮只有这一个新人说话，已有联系人都不出声，User 的话留给 User 自己说。每条一行，格式照上面的示例，不要写别的。'
     : strangerOnly
       ? '本轮只生成全新陌生SB的开场，人数按本条指令开头的条数来（没写就 1 个）：每个新人先单独一行报上她的标签（行首就是她给自己起的昵称，和示例里 小鹿_大三|tag|学生·怯生生 一个样子），紧接着 1-2 行她主动发来的私信、行首还是这个昵称（多人时换着花样来别撞原型，她们还不认识 User、只是在论坛看到他的帖子或平台推荐主动私信）。绝不让任何已有联系人出现、绝不续接任何已有对话、绝不替 User 说话。每条一行，格式照上面的示例，不要写别的。'
       : '最好有1条来自全新的陌生SB（换着花样来，别撞原型），给 User 新的SB可挑；其余可以是已认识且不在等待名单里的人。每条一行，行首是发消息那个人自己的名字，格式照上面的示例，不要写别的。';
@@ -3397,6 +3407,7 @@ async function maybeUnlockAnonGroup() {
 var AUTO_STRANGER_CHANCE = 0.30;
 var AUTO_STRANGER_MINGAP = 3;
 var AUTO_STRANGER_MAXPENDING = 4;
+var AUTO_STRANGER_WEIRDO_SHARE = 0.10;   // 🤪 自动来的陌生人里约十分之一是「神人」：不是 SB，揣着一个线下邀约来的怪人（见 WEIRDO_REASON）
 // ── 🎚 自动来消息的三个开关（2026-10-28，凌keke 老师的《私信生成器控制版》做进手机 ⚙ 设置）──
 // 以前「陌生人私信」和「群里自己聊」共用上面那一个名额，控制版一关陌生人、群也跟着哑了（凌老师报的联动）。
 // 现在三路各管各：dm＝陌生人来私信、group＝群里自己聊、forum＝正文写到发招聘帖后来应聘。设置存 sb.autoCtl，跟着存档走。
@@ -3454,10 +3465,13 @@ function countUnreadStrangers(sb) {
   return n;
 }
 var STRANGER_REASON = '手机忽然进来一条陌生人的新私信：只生成 1 个全新陌生SB的开场，不要让任何已有联系人出现、不要续接任何已有对话';
+// 🤪 神人变体：标记词是「全新陌生神人的开场」，生成器的陌生人专场（strangerOnly）两个标记都认，闸门全照旧
+var WEIRDO_REASON = '手机忽然进来一条陌生人的新私信：只生成 1 个全新陌生神人的开场（不是 SB，是揣着一个线下邀约找上门的怪人），不要让任何已有联系人出现、不要续接任何已有对话';
 function emitStranger(why) {
+  var weird = Math.random() < AUTO_STRANGER_WEIRDO_SHARE;
   try {
-    eventEmit('sb_request_dm', { reason: STRANGER_REASON, n: '1' });
-    console.log('[SD-S v4] auto-stranger fired (' + why + ')');
+    eventEmit('sb_request_dm', { reason: weird ? WEIRDO_REASON : STRANGER_REASON, n: '1' });
+    console.log('[SD-S v4] auto-stranger fired (' + why + (weird ? ', 神人' : '') + ')');
   } catch (e) {}
 }
 function emitGroupAmbience(sb, gName, why) {
@@ -4254,6 +4268,353 @@ async function handleAdComments(p) {
     var em = String((e && e.message) || e);
     notifyFail(!/独立API/.test(em) && /Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再点💬，或去⚙️给手机配独立API' : '评论区生成出错: ' + em);
   } finally { _cmtBusy = false; }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// 🧭 群像分类 + 见过的人（2026-11-28，刷一刷 / 自动陌生人共用）
+// ══════════════════════════════════════════════════════════════════════
+// ① 群像分类：运行时把随机 NPC 素材条目按小标题切成一类一类（条目还在扩，标题会变，所以不写死标题）。
+//    只认「昵称 / ID 池」那一节底下的下一级小标题——那一节写的就是「这是什么人」；性格 Tag、状态、癖好库、场所库、
+//    论坛帖子素材、竞争 SD 池、女性同行账号都不在它底下，自然不进来。条目改版找不到这一节时，退回黑名单过滤（NPC_CAT_SKIP）。
+//    稀有：标题里写了 稀有/低频/罕见/偶尔/极少，或者写了占比且 ≤5%。权重：标题里写了「N%」按 N，没写按 10，稀有没写占比按 3。
+var NPC_CAT_PARENT = /昵称|ID\s*池|身份池|人设池/i;
+var NPC_CAT_SKIP = /铁律|tag|标签|状态|癖好|场所|论坛|帖子|示例|规范|竞争|入行|性格|说明|规则/i;
+var NPC_CAT_RARE = /稀有|低频|罕见|偶尔|极少/;
+var NPC_CAT_RARE_P = 0.5;    // 每一批里，每个稀有类各自只有这么大的机会进候选（进了还要按权重 3 对 10 去抽）
+var NPC_STRANGER_K = 4;      // 陌生人专场一次只喂这么几类人（整本群像太长，喂全了模型也只会挑最顺手的那几类）
+var NPC_TRAIT_RE = /性格|状态|癖好|入行/;   // 陌生人专场照旧带上的「配料」小节（不是人，是给人加的性格/状态/癖好）
+var NPC_WEIRDO_RE = /神人/;                 // SD 的「神人线下邀约」那一类：只在神人专场用，平时不进陌生人专场
+function npcCatOf(t, b) {
+  var pm = String(t).match(/(\d{1,3})\s*[%％]/), pct = pm ? parseInt(pm[1], 10) : 0;
+  var rare = NPC_CAT_RARE.test(t) || (pct > 0 && pct <= 5);
+  return { t: t, w: pct || (rare ? 3 : 10), rare: rare, b: b || '' };
+}
+function npcHeads(text) {
+  var lines = String(text || '').split('\n'), heads = [];
+  for (var i = 0; i < lines.length; i++) {
+    var m = lines[i].match(/^\s*(#{2,6})\s+(.+?)\s*#*\s*$/);
+    if (m) heads.push({ lv: m[1].length, t: m[2].replace(/\*\*/g, '').trim(), at: i });
+  }
+  for (var k = 0; k < heads.length; k++) {   // 每个标题管到下一个同级或更高级的标题为止（连着下面的小标题一起）
+    var end = lines.length;
+    for (var j = k + 1; j < heads.length; j++) if (heads[j].lv <= heads[k].lv) { end = heads[j].at; break; }
+    heads[k].b = lines.slice(heads[k].at, end).join('\n').trim();
+  }
+  return { lines: lines, heads: heads };
+}
+function npcCategories(text) {
+  var P = npcHeads(text), heads = P.heads, out = [], seen = {};
+  function add(h) { if (!seen[h.t]) { seen[h.t] = 1; out.push(npcCatOf(h.t, h.b)); } }
+  for (var p = 0; p < heads.length; p++) {
+    if (!NPC_CAT_PARENT.test(heads[p].t)) continue;
+    for (var c = p + 1; c < heads.length && heads[c].lv > heads[p].lv; c++) if (heads[c].lv === heads[p].lv + 1) add(heads[c]);
+  }
+  if (out.length) return out;
+  // 退路：最顶一级是条目标题不算；其余标题里，自己或上级沾了黑名单的跳过，只收最底一级（叶子）
+  var top = 9; heads.forEach(function (h) { if (h.lv < top) top = h.lv; });
+  var stack = [];
+  for (var k = 0; k < heads.length; k++) {
+    var h = heads[k];
+    while (stack.length && stack[stack.length - 1].lv >= h.lv) stack.pop();
+    var bad = NPC_CAT_SKIP.test(h.t) || stack.some(function (s) { return s.bad; });
+    stack.push({ lv: h.lv, bad: bad });
+    var leaf = !(heads[k + 1] && heads[k + 1].lv > h.lv);
+    if (h.lv > top && leaf && !bad) add(h);
+  }
+  return out;
+}
+function npcShort(t) { return String(t || '').replace(/[（(].*$/, '').replace(/\*/g, '').trim().slice(0, 80) || String(t || '').slice(0, 80); }   // 类名去掉括号里的说明（统计和提示里用）
+// 群像的「总则」：条目开头那几行说明（去掉触发词那行）+ 反扁平铁律那一节。只喂一部分类别时，这两块照样跟着
+function npcPoolRules(text) {
+  var P = npcHeads(text), heads = P.heads, out = [];
+  var first = heads.length > 1 ? heads[1].at : P.lines.length;
+  var intro = P.lines.slice(0, first).filter(function (l) { return !/^\s*\*\*触发\s*keys?\*\*/i.test(l); }).join('\n').trim();
+  if (intro) out.push(intro);
+  heads.forEach(function (h) { if (/反扁平|铁律/.test(h.t) && h.b && out.indexOf(h.b) === -1 && intro.indexOf(h.b) === -1) out.push(h.b); });
+  return out.join('\n\n');
+}
+// 只拿几类人的那一截：总则 + 配料（extra：额外要带的小节，按标题正则挑）+ 选中的类别原文
+function npcPoolPart(text, cats, extraRe) {
+  var parts = [npcPoolRules(text)];
+  if (extraRe) {   // 按「去掉括号说明」的标题挑配料；本身是一类人的标题不算（「高位身份池（…性格照样抽2个Tag…）」括号里提到性格，它也还是人）
+    var isCat = {}; npcCategories(text).forEach(function (c) { isCat[c.t] = 1; });
+    npcHeads(text).heads.forEach(function (h) { var sh = npcShort(h.t); if (!isCat[h.t] && extraRe.test(sh) && !NPC_CAT_SKIP_EXTRA.test(sh) && !parts.some(function (x) { return x.indexOf(h.b) !== -1; })) parts.push(h.b); });
+  }
+  (cats || []).forEach(function (c) { if (c.b && parts.indexOf(c.b) === -1) parts.push(c.b); });
+  return parts.filter(Boolean).join('\n\n');
+}
+var NPC_CAT_SKIP_EXTRA = /场所|论坛|帖子|竞争|同行/;
+// 陌生人专场的那一截：普通＝随机几类人（不含神人）＋配料；神人专场＝只有神人那一节。拆不出类别（世界书读不到/改版）就原样整本给
+function npcStrangerPool(text, weirdo, rnd) {
+  var cats = npcCategories(text);
+  if (!cats.length) return text;
+  if (weirdo) { var w = cats.filter(function (c) { return NPC_WEIRDO_RE.test(c.t); }); return w.length ? npcPoolPart(text, w) : text; }
+  return npcPoolPart(text, pickCategories(cats.filter(function (c) { return !NPC_WEIRDO_RE.test(c.t); }), NPC_STRANGER_K, rnd), NPC_TRAIT_RE);
+}
+// 一批 n 张各抽一类：稀有类先各掷一次骰子才进候选；候选里按权重不放回地抽；候选不够 n 个时，从常见类里按权重补（同一类出两个人）
+function pickCategories(cats, n, rnd) {
+  rnd = rnd || Math.random;
+  function draw(bag) { var tot = 0, i; for (i = 0; i < bag.length; i++) tot += bag[i].w; var x = rnd() * tot; for (i = 0; i < bag.length - 1; i++) { x -= bag[i].w; if (x < 0) break; } return i; }
+  var bag = (cats || []).filter(function (c) { return !c.rare || rnd() < NPC_CAT_RARE_P; }), out = [];
+  while (out.length < n && bag.length) out.push(bag.splice(draw(bag), 1)[0]);
+  var common = (cats || []).filter(function (c) { return !c.rare; });
+  while (out.length < n && common.length) out.push(common[draw(common)]);
+  for (var s = out.length - 1; s > 0; s--) { var j = Math.floor(rnd() * (s + 1)), tmp = out[s]; out[s] = out[j]; out[j] = tmp; }   // 打乱：别让权重大的永远排第一张
+  return out;
+}
+// ② 见过的人：最近 SEEN_MAX 个玩家已经碰到过的人（刷一刷划过的 + 通讯录里非固定的陌生人），一人一小段「名字（身份）」。
+//    喂给刷一刷和自动陌生人那两轮（陌生人专场看不到通讯录，不知道之前来过谁，老是同一路人）。
+var SEEN_MAX = 30;
+var SEEN_GENERIC_TAG = /^(论坛|陌生|招聘|同行|匿名)/;
+function seenShort(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; }   // 名单是给模型避重样的提示，一人一小段就够
+function seenPeople(sb, max) {
+  var items = [], npcs = (sb && sb.npcs) || {};
+  for (var k in npcs) {
+    if (!npcs.hasOwnProperty(k)) continue;
+    var n = npcs[k];
+    if (!n || n.isGroup || n.persistent || n.swp || n.imported || isPersistent(k)) continue;   // 刷一刷配上的人走下面那份主页记录（身份写得更全）
+    var tag = String(n.archetype || '').trim();
+    if (!tag || SEEN_GENERIC_TAG.test(tag)) {
+      var b = String(n.bio || '').replace(/\s+/g, ' ').replace(/^SugarRank™ 论坛上的人。/, '');
+      tag = (b.split(/[。！？]/)[0] || '').replace(/^TA\s*/, '');
+    }
+    items.push({ ts: n.last_ts || 0, s: k + (tag ? '（' + seenShort(tag, 20) + '）' : '') });
+  }
+  var hist = (sb && sb.swipe && Array.isArray(sb.swipe.hist)) ? sb.swipe.hist : [];
+  for (var i = 0; i < hist.length; i++) { var p = hist[i] && hist[i].p; if (p && p.name) items.push({ ts: hist[i].ts || 0, s: p.name + (p.job ? '（' + seenShort(p.job, 20) + '）' : '') }); }
+  items.sort(function (a, b) { return b.ts - a.ts; });
+  var out = [], dup = {};
+  for (var j = 0; j < items.length && out.length < (max || SEEN_MAX); j++) { if (!dup[items[j].s]) { dup[items[j].s] = 1; out.push(items[j].s); } }
+  return out;
+}
+function seenHint(sb) { var a = seenPeople(sb); return a.length ? '已经出现过的人，这次写不一样的：' + a.join('；') : ''; }
+
+// ══════════════════════════════════════════════════════════════════════
+// 🃏 交友 app（NYC 叫 SugarSwipe™，原版 / SD 叫 翻糖；名字只在面板的 SW_APP 定一处，请求里带过来）：一叠主页（2026-11-28）
+// ══════════════════════════════════════════════════════════════════════
+// 面板发 sb_request_swipe → 一次请求写 SWIPE_N 张主页 → 追加进 sb.swipe.deck → 回 sb_swipe_ready / sb_swipe_failed。
+// 每张主页带一个藏着的 match（配对：大多数会配上）。玩家右滑 / 超级喜欢时，配上的进通讯录、由 TA 先发第一条私信（面板那边点名走 sb_request_dm）。
+// 不给示例主页（示例会被抄进每一张），只说每栏写什么；每张从哪一类人来由代码抽（pickCategories），保证各路人都刷得到。
+// 格式用【序号】+「栏名：内容」；解析器也认 JSON 和竖线行，长回答被换行拆开就拼回上一栏。
+var SWIPE_N = 6;
+var SWIPE_FIELD = {
+  '昵称': 'name', '名字': 'name', '网名': 'name', 'name': 'name', 'nickname': 'name',
+  '年龄': 'age', 'age': 'age',
+  '身份': 'job', '职业': 'job', '工作': 'job', 'job': 'job', 'identity': 'job', 'work': 'job', 'occupation': 'job',
+  '自我介绍': 'bio', '介绍': 'bio', '简介': 'bio', '一句话': 'bio', 'bio': 'bio', 'intro': 'bio',
+  '条件': 'offer', '价码': 'offer', '开价': 'offer', '报价': 'offer', 'offer': 'offer', 'price': 'offer', 'terms': 'offer',
+  '标签': 'tags', 'tags': 'tags', 'tag': 'tags',
+  '问题': 'q', '提问': 'q', '主页问答': 'q', 'question': 'q', 'prompt': 'q',
+  '回答': 'a', '答': 'a', 'answer': 'a',
+  '配对': 'match', 'match': 'match',
+  '类别': 'cat', '分类': 'cat', '类型': 'cat', 'category': 'cat',
+};
+function swipeKey(k) { return SWIPE_FIELD[String(k || '').replace(/[\s*_#【】\[\]（）()「」"']/g, '').toLowerCase()] || ''; }
+function swipeTxt(s) {
+  s = String(s == null ? '' : s).replace(/\*\*/g, '').replace(/\[(?:WALLET|CLOSET|TIME)[^\]]*\]/gi, '').replace(/\s+/g, ' ').trim();   // 模型会把正文的记账标记抄进主页（女金主那节写着 [WALLET:+…]），主页上不要
+  var m = s.match(/^[「“"『]([^「」“”"『』]*)[」”"』]$/);   // 整段被一对引号包着才剥（里面还有引号就不动）
+  return (m ? m[1] : s).trim();
+}
+function swipeBool(v) {
+  if (v === true || v === false) return v;
+  var s = String(v == null ? '' : v).trim().toLowerCase();
+  if (!s) return null;
+  if (/^(否|不|没|no\b|n$|false|0$|×|✗|❌)/.test(s)) return false;
+  if (/^(是|会|yes|y$|true|1$|√|✓|✅)/.test(s)) return true;
+  return null;
+}
+function swipeTags(v) {
+  var arr = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[、,，/／|｜;；#\n]+/);
+  if (!Array.isArray(v) && arr.length === 1 && /\s/.test(arr[0].trim())) arr = arr[0].trim().split(/\s+/);
+  if (arr.length === 1 && /[·・]/.test(arr[0])) arr = arr[0].split(/[·・]/);   // 「老克勒·规矩大」这种一个写成两个的
+  var out = [];
+  for (var i = 0; i < arr.length; i++) { var t = swipeTxt(arr[i]).replace(/^#/, ''); if (t && out.indexOf(t) === -1) out.push(t.slice(0, 16)); }
+  return out.slice(0, 2);
+}
+function swipeProfile(o, taken, stamp, i) {
+  var name = swipeTxt(o.name).replace(/[|§]/g, '').slice(0, 24);
+  if (!name || isPlaceholderName(name) || isUserName(name)) return null;
+  var key = nameKey(name);
+  if (!key) return null;
+  if (taken[key]) return { dup: true };   // 见过的名字：整张丢，记一笔（整批都撞名时提示别说成「格式坏了」）
+  var job = swipeTxt(o.job), bio = swipeTxt(o.bio);
+  if (!job && !bio) return null;
+  var age = parseInt(String(o.age == null ? '' : o.age).replace(/[^\d]/g, ''), 10);
+  var m = swipeBool(o.match);
+  taken[key] = 1;
+  return {
+    id: 'sw' + stamp + '_' + i, name: name, age: (age > 0) ? Math.max(18, Math.min(age, 90)) : '',
+    job: job.slice(0, 200), bio: bio.slice(0, 500), offer: swipeTxt(o.offer).slice(0, 300), tags: swipeTags(o.tags),
+    q: swipeTxt(o.q).slice(0, 120), a: swipeTxt(o.a).slice(0, 600),
+    match: m == null ? Math.random() < 0.8 : m,   // 模型漏写配对：按「大多数会配上」掷一下
+    cat: swipeTxt(o.cat).slice(0, 80),             // 模型照抄的类名；handleSwipe 再对回抽到的那几类
+  };
+}
+function parseSwipe(raw, taken) {
+  var txt = stripThink(raw).replace(/```[a-zA-Z]*/g, '').trim(), objs = [];
+  // ① JSON（有的模型就爱吐 JSON）
+  if (/[\[{]\s*"/.test(txt)) {
+    var got = null, a0 = txt.indexOf('['), a1 = txt.lastIndexOf(']');
+    if (a0 !== -1 && a1 > a0) { try { got = JSON.parse(txt.slice(a0, a1 + 1)); } catch (e) {} }
+    if (!Array.isArray(got)) { got = []; (txt.match(/\{[^{}]*\}/g) || []).forEach(function (s) { try { got.push(JSON.parse(s)); } catch (e) {} }); }
+    got.forEach(function (g) { if (!g || typeof g !== 'object') return; var o = {}; for (var k in g) { var f = swipeKey(k); if (f) o[f] = g[k]; } objs.push(o); });
+  }
+  // ② 【序号】+「栏名：内容」，顺带认竖线行
+  if (!objs.length) {
+    var cur = null, last = '', lines = txt.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line || /^<\/?[a-zA-Z]/.test(line)) continue;
+      var hm = line.match(/^[#*\s]*(?:【\s*\d{1,2}\s*】|\[\s*\d{1,2}\s*\]|第\s*\d{1,2}\s*[个位张])[*\s]*(.*)$/), loose = false;
+      if (!hm) { hm = line.match(/^[#*\s]*\d{1,2}\s*[.、)）][*\s]*(.*)$/); loose = !!hm; }
+      if (hm && loose && hm[1] && !/^[^：:]{1,10}[：:]/.test(hm[1])) hm = null;   // 「3、……」可能只是回答里的列表，后面跟着栏名才算新的一张
+      if (hm) { cur = {}; objs.push(cur); last = ''; line = hm[1].trim(); if (!line) continue; }
+      var ps = line.split('|');
+      if (ps.length >= 7 && !/^[^|]{1,10}[：:]/.test(line)) {
+        objs.push({ name: ps[0], age: ps[1], job: ps[2], bio: ps[3], offer: ps[4], tags: ps[5], q: ps[6], a: ps[7], match: ps[8], cat: ps[9] });
+        cur = null; last = ''; continue;
+      }
+      var fm = line.match(/^[-*•\s]*([^：:]{1,10}?)\s*[：:]\s*(.*)$/), f = fm ? swipeKey(fm[1]) : '';
+      if (f) {
+        if (!cur || (f === 'name' && cur.name)) { cur = {}; objs.push(cur); }
+        cur[f] = fm[2]; last = f;
+      } else if (cur && last) cur[last] = String(cur[last] || '') + ' ' + line;   // 长回答被换行拆开 → 拼回上一栏
+    }
+  }
+  var tk = Object.assign({}, taken || {}), out = [], dups = 0, stamp = Date.now().toString(36);
+  for (var j = 0; j < objs.length; j++) { var pf = swipeProfile(objs[j], tk, stamp, j); if (pf && pf.dup) dups++; else if (pf) out.push(pf); }
+  out.dups = dups;
+  return out;
+}
+// 名字闸：通讯录里的人、固定阵容、牌堆里还没划的、划过的，都不许再来一张同名的
+function swipeTaken(sb) {
+  var t = {};
+  function put(n) { var k = nameKey(n); if (k) t[k] = 1; }
+  PERSISTENT_CANONICAL.forEach(put);
+  Object.keys((sb && sb.npcs) || {}).forEach(put);
+  var s = (sb && sb.swipe) || {};
+  (Array.isArray(s.deck) ? s.deck : []).forEach(function (p) { if (p) put(p.name); });
+  (Array.isArray(s.hist) ? s.hist : []).forEach(function (h) { if (h && h.p) put(h.p.name); });
+  return t;
+}
+function swipeUserCard(sb) {
+  var p = sb.profile || {}, uid = userIdentity(), out = [];
+  if (uid.name) out.push('名字：' + uid.name);
+  if (p.age) out.push('年龄：' + p.age);
+  if (p.look) out.push('外形：' + p.look);
+  if (uid.persona) out.push('他自己写的人设：\n' + uid.persona);
+  return out.join('\n');
+}
+function swipeSys(app) { return '你在给「' + app + '」写一批主页。' + app + ' 是 S 市的同城交友 app，sugar 圈的人都在上面找人：女孩们挂主页找金主，金主在上面挑人；也有比男人还有钱的女人，在上面找一个听她话的男人。' +
+  'User 是 S 市的一个男人，他正在刷，划到的是一个个女人的主页。\n\n' +
+  '这一批写 ' + SWIPE_N + ' 个人，每个人都要像真实存在、真会在这种 app 上挂主页的人：从哪里来、靠什么过日子、多大年纪、想要什么样的关系、开什么价、说话什么调调。' +
+  '每个人属于哪一类，下面给了名单，照那一类的路数现想一个具体的人；同一类也能写出完全不同的人。' +
+  '让 ' + SWIPE_N + ' 个人在出身、职业、年龄、性格、心思上彼此拉开：S 市本地的和外地来的、海外回来的，读书的、上班的、做生意的、搞艺术的，' +
+  '真心的、算计的，也有一看就不太靠谱的。放在一起，像在 app 上随手划到的一串陌生人。\n\n' +
+  '每一栏怎么写：\n' +
+  '- 昵称：她在 app 上给自己起的名字，像真人起的。\n' +
+  '- 年龄：只写数字。\n' +
+  '- 身份：做什么的、住哪一带或从哪里来，一句话。\n' +
+  '- 自我介绍：她自己写在主页上的那一句，用她自己的口气。端着的、甜的、直来直去的、一句话就露馅的都可以有。\n' +
+  '- 条件：她主页上挂出来的开价——月度零花、按次、学费房租、要不要先见面、能接受什么，用人民币写具体数字（¥）。直接的写得直接，含糊的写得含糊，不太对劲的人条件看着也有点不对劲。' +
+  '名单里是「逆向 sugar · 女金主」那一类的，这一栏反过来写：她比 User 有钱，写她给 User 什么、要 User 做到什么。\n' +
+  '- 标签：两个，她给自己贴的兴趣或属性，用顿号隔开。\n' +
+  '- 问题、回答：交友 app 上那种主页问答，每个人挑一个不同的问题，写她的回答。这一栏最能看出这个人是谁。\n' +
+  '- 类别：照抄名单里给这个人的那个类名。\n' +
+  '- 配对：她会不会也右滑 User。大多数人会，写「是」；' + SWIPE_N + ' 个人里有一两个写「否」（她要的人 User 不是、她挑得厉害、她只是来随便看看的）。'; }
+function swipeInstr(strict) {
+  return (strict ? '上一次的格式没认出来。这次每个人都以单独一行的【序号】开头，下面每栏一行「栏名：内容」。\n' : '') +
+    '写 ' + SWIPE_N + ' 个人。每个人以单独一行的【序号】开头，下面每栏一行，栏名照抄：\n' +
+    '【1】\n类别：\n昵称：\n年龄：\n身份：\n自我介绍：\n条件：\n标签：\n问题：\n回答：\n配对：\n' +
+    '只写这 ' + SWIPE_N + ' 段。';
+}
+async function swipeCall(ordered, instr) {
+  var raw = null, cfg = getApiCfg();
+  if (cfg) { try { raw = await callIndependent(cfg, ordered, instr); } catch (e) { raw = indepFailed(e, true); } }   // 失败转不转主 API 听手机设置的
+  if (raw == null) { await waitForSlot(); raw = await phoneGenRaw({ user_input: instr, should_silence: true, max_chat_history: 0, ordered_prompts: ordered }); }
+  return typeof raw === 'string' ? raw : (raw && raw.content) || '';
+}
+// 模型照抄回来的类名 → 先对抽到的那几类，再对整本里的类（它挑了别的类也认得出），都对不上才按顺序认第 i 个；存短名（去掉括号说明），统计表那一栏最长 80 字
+function swipeCatOf(raw, cats, i, all) {
+  var r = String(raw || '').replace(/[「」\s]/g, '');
+  var pools = [cats || [], all || []];
+  for (var q = 0; q < pools.length; q++) for (var k = 0; k < pools[q].length; k++) {
+    var sh = npcShort(pools[q][k].t).replace(/\s/g, '');
+    if (r && sh && (r.indexOf(sh) !== -1 || sh.indexOf(r) !== -1)) return npcShort(pools[q][k].t);
+  }
+  return cats && cats[i] ? npcShort(cats[i].t) : '';
+}
+// 随机 NPC 素材条目：本卡条目名由文件名生成（03_npc_random.md → 'npc random'）
+async function npcPoolText() {
+  return (await wbContent('npc random', '')) || (await wbContent('群像', '')) || RANDOM_NPC_GUIDE;
+}
+// 一掷千金的玩家有两种：真金主，和掏不出钱、想找个有钱人靠着的穷小子。所以每一批都放一张「逆向 sugar · 女金主」（不管它标没标低频），
+// 钱包见底时放两张。门槛 SWIPE_REV_LOW：开局身家那几档里，Salt（8,000）和 Splenda（50,000）的起点都算穷——余额 ≤ 50,000 就是两张。
+var SWIPE_REV_RE = /逆向\s*sugar|女金主/i;
+var SWIPE_REV_LOW = 50000;
+function swipeCatsSD(cats, sb, rnd) {
+  rnd = rnd || Math.random;
+  var rev = (cats || []).filter(function (c) { return SWIPE_REV_RE.test(npcShort(c.t)); });
+  var rest = (cats || []).filter(function (c) { return !SWIPE_REV_RE.test(npcShort(c.t)); });
+  var bal = (sb && sb.wallet && Number(sb.wallet.balance)) || 0;
+  var k = rev.length ? (bal <= SWIPE_REV_LOW ? 2 : 1) : 0;
+  var out = pickCategories(rest, SWIPE_N - k, rnd);
+  for (var i = 0; i < k; i++) out.push(rev[0]);
+  for (var s = out.length - 1; s > 0; s--) { var j = Math.floor(rnd() * (s + 1)), t = out[s]; out[s] = out[j]; out[j] = t; }
+  return out;
+}
+var _swipeBusy = false;
+async function handleSwipe(p) {
+  var app = String((p && p.app) || '').trim() || '同城交友 app';   // app 叫什么只在面板里定一处（SW_APP），请求里带过来
+  if (_swipeBusy) { try { eventEmit('sb_status', '🃏 还在找人，稍等'); } catch (e) {} return; }
+  var vars = getVariables({ type: 'chat' }), sb = vars && vars.sb;
+  if (!sb) { notifyFail('手机还没有数据：先填开场表单并提交'); try { eventEmit('sb_swipe_failed', ''); } catch (e) {} return; }
+  _swipeBusy = true;
+  var g0 = _chatEpoch;
+  try {
+    try { eventEmit('sb_status', '🃏 正在找附近的人…'); } catch (e) {}
+    var pool = await npcPoolText();
+    var allCats = npcCategories(pool), cats = swipeCatsSD(allCats, sb);
+    var ordered = [{ role: 'system', content: swipeSys(app) }];
+    // 只喂抽中的那几类（＋总则和反扁平铁律）：群像条目一直在扩，整本塞进去模型也只会挑最顺手的写；拆不出类别就整本给
+    if (pool) ordered.push({ role: 'system', content: '【圈内群像素材（照这里面的路数现想，别照抄原句）】\n' + (cats.length ? npcPoolPart(pool, cats) : String(pool)) });
+    if (cats.length) ordered.push({ role: 'system', content: '【这一批每个人从哪一类来（类名就是上面群像素材里的小标题）】\n' +
+      cats.map(function (c, i) { var first = -1; for (var k = 0; k < i; k++) if (cats[k] === c) { first = k; break; } return '第 ' + (i + 1) + ' 个：「' + c.t + '」' + (first >= 0 ? '（和第 ' + (first + 1) + ' 个同一类，写成完全不同的另一个人）' : '') + (SWIPE_REV_RE.test(c.t) ? '（她出钱：条件那一栏写她给 User 什么、要 User 做到什么）' : ''); }).join('\n') });
+    var card = swipeUserCard(sb);
+    if (card) ordered.push({ role: 'system', content: '【User 的主页（他们划到她时看到的就是这些）】\n' + card });
+    var seen = seenPeople(sb), deckNow = ((sb.swipe && Array.isArray(sb.swipe.deck)) ? sb.swipe.deck : []).map(function (p) { return p && p.name; }).filter(Boolean);
+    if (seen.length || deckNow.length) ordered.push({ role: 'system', content: '【已经出现过的人，这次写不一样的】' + seen.concat(deckNow).join('；') });
+    var taken = swipeTaken(sb);
+    var raw1 = await swipeCall(ordered, swipeInstr(false)), list = parseSwipe(raw1, taken);
+    var dups = list.dups || 0;
+    if (list.length < 3) {   // 格式坏了 / 撞名太多：重试一次（玩家看不到），两次里取多的那份
+      console.warn('[SD-S v4] 交友 app 第一次只认出 ' + list.length + ' 张，原始输出：\n' + raw1);
+      var raw2 = await swipeCall(ordered, swipeInstr(true)), list2 = parseSwipe(raw2, taken);
+      dups = Math.max(dups, list2.dups || 0);
+      if (list2.length > list.length) list = list2;
+      if (!list.length) console.warn('[SD-S v4] 交友 app 重试也没认出来，原始输出：\n' + raw2);
+    }
+    if (g0 !== _chatEpoch) return;   // 生成期间换了聊天：这一批是上一个聊天的
+    if (!list.length) {
+      notifyFail(dups ? app + '：这一批写来的都是见过的人，再点一次「再刷一批」试试' : app + ' 没刷出人：模型写回来的主页认不出格式，再点一次「再刷一批」试试');
+      try { eventEmit('sb_swipe_failed', 'parse'); } catch (e) {}
+      return;
+    }
+    list.forEach(function (p, i) { p.cat = swipeCatOf(p.cat, cats, i, allCats); if (SWIPE_REV_RE.test(p.cat)) p.rev = true; });   // 每张记下是哪一类人（匿名统计用）；逆向女金主打个记号（面板换条件标题、配上后钱往他那边走）
+    await updateVariablesWith(function (v) {
+      if (!v.sb) return v;
+      if (!v.sb.swipe || typeof v.sb.swipe !== 'object') v.sb.swipe = {};
+      var s = v.sb.swipe;
+      s.deck = (Array.isArray(s.deck) ? s.deck : []).concat(list);
+      s.n = (s.n || 0) + 1;
+      return v;
+    }, { type: 'chat' });
+    try { eventEmit('sb_swipe_ready', { n: list.length }); } catch (e) {}
+  } catch (e) {
+    var em = String((e && e.message) || e);
+    notifyFail(!/独立API/.test(em) && /Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再刷，或去⚙️给手机配独立API' : app + ' 出错: ' + em);
+    try { eventEmit('sb_swipe_failed', em); } catch (e2) {}
+  } finally { _swipeBusy = false; }
 }
 
 // ── 开场种子私信：填完表直接写进手机，零API调用 ──
@@ -5341,6 +5702,7 @@ eventOn('sb_request_import', handleImport);
 eventOn('sd_request_import_entry', handleImportEntry);   // ✦ 暮星：注入正文 / 收下名片 → 只写世界书条目，不调模型
 eventOn('sb_request_translate', handleTranslate);
 eventOn('sb_request_ad_comments', handleAdComments);
+eventOn('sb_request_swipe', handleSwipe);                    // 🃏 交友 app（翻糖）：一批主页
 eventOn('sb_request_mag', function (p) { generateMagazine(!!(p && p.force), (p && p.sections) || null); });
 eventOn('sb_request_playlist', ensurePlaylist);
 eventOn('sb_request_dm', handleRequest);
