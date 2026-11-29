@@ -8470,7 +8470,8 @@
       '照 TA 主页上那个人的身份、条件和说话方式来，像在交友 app 上刚配上的陌生人第一次打招呼。' +
       (p.rev ? name + ' 是出钱的那一方：用她自己的口气开口，先把规矩和她要什么摆出来；要给钱就是她转给 User。' : '') +
       '只让 ' + name + ' 本人回应，别的角色不要出现。';
-    SBupdate(function (v) { return v; }).then(function () { SBemit('sb_request_dm', { reason: why, n: '1-2', to: [name], focus: [name] }); });
+    // 🂠 落盘以后同时请生成器写 TA 的底牌（只给写私信的模型看，玩家看不到）和 TA 的第一条私信。第一条不等底牌（swFirst：照主页写），底牌从下一轮起用（11-29 Fan）
+    SBupdate(function (v) { return v; }).then(function () { SBemit('sb_request_swdeep', { name: name, app: SW_APP }); SBemit('sb_request_dm', { reason: why, n: '1-2', to: [name], focus: [name], swFirst: [name] }); });
     return name;
   }
   function swLeftTag(dir) { var n = swLeft(dir); return n >= 99 ? '' : '<i class="sw-n">' + n + '</i>'; }   // 键上的小数字：今天还剩几个
@@ -12027,7 +12028,7 @@
     getContact: function (name) {
       var n = apiNpcs()[String(name || '')];
       if (!n) return null;
-      try { return JSON.parse(JSON.stringify(n)); } catch (e) { return null; }
+      try { var c = JSON.parse(JSON.stringify(n)); delete c.swDeep; delete c.swDeepTags; delete c.swDeepAt; return c; } catch (e) { return null; }   // 🂠 配对来的人的底牌只给写私信的模型看：外挂拿到的联系人里没有
     },
     getCurrentChat: function () {
       return (panel.classList.contains('open') && chatEl.style.display !== 'none' && currentPage == null && currentChatName) ? currentChatName : null;

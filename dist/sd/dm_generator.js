@@ -1895,7 +1895,8 @@ async function groupMemberCard(sb, g, order, i) {
     body = (npc && npc.archetype ? '标签：' + String(npc.archetype) + '\n' : '') +
       (npc && npc.bio ? '【TA 是谁，身份/条件/语气以此为准】' + String(npc.bio) + '\n' : '') +
       (npc && npc.dossier ? '【TA 的完整档案】\n' + String(npc.dossier) + '\n' : '') +
-      (npc && npc.voice ? '【TA 的声音】' + String(npc.voice) + '\n' : '');
+      (npc && npc.voice ? '【TA 的声音】' + String(npc.voice) + '\n' : '') +
+      swDeepGroupPart(npc);   // 🂠 交友 app 配来的人：底牌（群里只露边角）
     if (npc && npc.dm_history && npc.dm_history.length) {
       var ph = npc.dm_history.slice(-30), pl = [];
       for (var pj = 0; pj < ph.length; pj++) {
@@ -2251,6 +2252,8 @@ async function generateOnce(sb, plot, n, reason, strict, group, plan, targets) {
   var strangerOnly = weirdo || (!!reason && reason.indexOf('全新陌生SB的开场') !== -1);
   // 🧭 陌生人专场：告诉它之前来过谁（名字＋身份一小段，最近 30 个），不然每次都是同一路人。放成单独一块，不拼进 reason（reason 要按固定 NPC 名字查档案，「L.A.」这种字会误配）
   if (strangerOnly) { var seenS = seenHint(sb); if (seenS) ordered.push({ role: 'system', content: '【' + seenS.replace('：', '】') }); }
+  // 🂠 配对来的人的底牌（11-29）：点名的人（没点名＝最近聊过的那几个）里有底牌的，整块给上——只给写私信的人构思用，玩家看不到
+  if (!strangerOnly) { var deepB = swDeepBlock(sb, targets.length ? targets : null); if (deepB) ordered.push({ role: 'system', content: deepB }); }
 
   var refreshHint = !isRefresh ? ''
     : (openRefresh && targets.length)
@@ -2385,7 +2388,9 @@ function mergeRequests(batch) {
   for (var mj = 0; mj < batch.length; mj++) { var mu = (batch[mj] && batch[mj].mute) || []; for (var mk = 0; mk < mu.length; mk++) if (mute.indexOf(mu[mk]) === -1) mute.push(mu[mk]); }
   var pic = [];   // 刀16：假装发图局里这一轮只许发 [发送了照片：……] 的人
   for (var pj = 0; pj < batch.length; pj++) { var pu = (batch[pj] && batch[pj].pic) || []; for (var pk = 0; pk < pu.length; pk++) if (pic.indexOf(pu[pk]) === -1) pic.push(pu[pk]); }
-  return { reason: reasons.join('；同时：'), n: n, focus: focus, to: to, mute: mute, pic: pic };
+  var swFirst = [];   // 🂠 交友 app 刚配上、这一轮是 TA 的第一条私信：不等底牌
+  for (var sj = 0; sj < batch.length; sj++) { var su = (batch[sj] && batch[sj].swFirst) || []; for (var sq = 0; sq < su.length; sq++) if (swFirst.indexOf(su[sq]) === -1) swFirst.push(su[sq]); }
+  return { reason: reasons.join('；同时：'), n: n, focus: focus, to: to, mute: mute, pic: pic, swFirst: swFirst };
 }
 
 // 情绪歌：私信顺带的 ♪|song| 行插到歌单最前（panel 的轮播从 0 开始 → 新歌立刻上岛）
@@ -2554,6 +2559,10 @@ async function runOnce(req) {
     var m = String(r.content || '').match(/\[发送了照片[：:][^\[\]]+\]/); if (!m) return null;
     var o2 = Object.assign({}, r); o2.content = m[0].replace(/^\[发送了照片:/, '[发送了照片：'); return o2;
   }
+  // 🂠 这一轮点名的人（群里＝这一轮开口的人）是交友 app 配来的、还没有底牌的，先补上再写（一次调用；失败就照旧写，下一轮再补）
+  //    刚配上的第一条私信（请求带 swFirst）不等：开场照主页写，底牌从下一轮起用（11-29 Fan）
+  _swDeepSkip = (!isGroupReq && Array.isArray(req.swFirst)) ? req.swFirst.slice() : [];
+  if (await swDeepPrep(sb, (isGroupReq ? ((gPlan && gPlan.order) || []) : roundTargets(sb, req)).filter(function (nm) { return _swDeepSkip.indexOf(nm) === -1; }))) { var varsD = getVariables({ type: 'chat' }); if (varsD && varsD.sb) sb = varsD.sb; }
   var tgts = roundTargets(sb, req);   // 🪧 这一轮点名回话的人；只有一个＝一对一聊天（占位行归 TA、提示里行首写死 TA 的名字）
   var all = await generateOnce(sb, plot, req.n, req.reason, false, req.group, gPlan, tgts);
   var songs = [], dms = [], tags = [], scheds = [], blocks = [], grows = [], sideN = 0;
@@ -4798,6 +4807,243 @@ async function handleSwipe(p) {
   } finally { _swipeBusy = false; }
 }
 
+// ══════════════════════════════════════════════════════════════════════
+// 🂠 配对来的人的底牌（11-29，Fan 定）：交友 app 上配上的人，除了主页，再有一层只给写私信的模型看的「底牌」
+// ══════════════════════════════════════════════════════════════════════
+// 为什么：配上的人原来只有一份对外的主页，私信每一轮都在现编 TA 的来历，前后对不上、人也扁。
+// 配上的那一刻（面板发 sb_request_swdeep）多花一次调用写这一层，存在联系人身上（npc.swDeep），玩家看不到；
+// 第一条私信不等它（11-29 Fan）：开场照主页写，底牌从下一轮起用。点名的私信 / 群聊 / 通话给全五栏，刷新轮（没点名）每人只给正在发生的事 + 短期目标。
+// 之后这个人的私信 / 群聊 / 通话，每一轮都带上它。调用失败也不挡：联系人照样能聊，下一轮给 TA 写私信之前再补（老存档里配上的人也这样补）。
+// 只有五栏（Fan：软肋、说话小习惯不要——「这个非常容易复读」）：真正的处境 / 正在发生的事 / 长期目标 / 短期目标 / XP。
+// 每一轮都发给模型，很容易人机化（Fan）：所以每栏一句、三四十字（11-29 Fan 同意给这个大概的长度：「这么长都是废话吧」；先写「三五十字上下」，4n 实测落在 55–80 字，改成三四十字），写事实和目标，不写台词；私信那边的说法是「从 TA 的处境里发散着想，一点一点露，换新的说法」。
+// XP：代码先从标签库（写卡/docs/nsfw-tag-library.md）挑过的那一份里抽 2–3 个（只收成年人你情我愿的；未成年、学生、强迫、监禁、催眠洗脑、乱伦、兽、排泄、血腥这些一个都不进），模型再写成这个人的版本。
+// 去重：最近配上的几个人的底牌（一人一小段）一起给，让这个人和他们拉开；XP 标签也先挑他们没用过的。
+var SWD_FIELDS = [['s', '真正的处境'], ['ev', '正在发生的事'], ['lg', '长期目标'], ['sg', '短期目标'], ['xp', 'XP']];
+var SWD_RECENT = 5;          // 给模型看最近配上的几个人的底牌（去重用）
+var SWD_RETRY_MS = 60000;    // 刚失败过：一分钟内不再补（每一轮私信都去补＝每一轮多烧一次调用）
+var SWD_XP_BAD_RE = /学生|校服|萝莉|ロリ|loli|つるぺた|メスガキ|ざぁ|幼|未成年|少女|JK|合意なし|レイプ|强奸|强暴|迷奸|下药|無理矢理|监禁|監禁|閉じ込め|催眠|トランス|洗脳|洗脑|精神支配|堕ち|近親|乱伦|兄妹|父女|母子|獣|兽|動物|畜|排泄|scat|粪|尿|失禁|流血|gore|拷問|責め苦|窒息|睡眠姦|すやすや|痴漢|秘密さわさわ|輪姦|回し|ヤンデレ|病娇|依存|吸血|サキュバス|先輩|後輩|幼馴染|偷拍|偷窥/i;
+var _swDeep = { p: {}, failAt: {} };
+var _swDeepSkip = [];       // 这一轮是谁的第一条私信（runOnce 按请求的 swFirst 设）：不等 TA 的底牌，这一轮也不带
+var SWD_BRIEF = ['ev', 'sg'];   // 刷新轮（没点名）每人只给这两栏：够判断谁这会儿有事找 User
+var SWD_APP_DEF = "翻糖";   // 老存档里 bio 认不出 app 名时用
+var SWD_DOMAINS = "生意、官场、法律、艺术、医学、娱乐圈、灰色地带";
+function SWD_SCENE(app) { return 'User 是 S 市的一个男人；' + app + ' 是 S 市的同城交友 app：女孩们挂主页找金主，金主在上面挑人；也有比男人还有钱的女人，在上面找一个听她话的男人。'; }
+var SWD_XP_NN_SKIP = /^(潮吹き|パイズリ|内射)/;   // 男娘不抽的那几个（只有女人身体才有的）
+// XP 标签：从 写卡/docs/nsfw-tag-library.md 挑的，「名字：一句说明」。只放成年人你情我愿的；改这一份时 SWD_XP_BAD_RE 照样兜着
+var SWD_XP = [
+  "甘々·撒娇黏人：怎么都想贴着他，做完还要窝在他怀里",
+  "癒し·照顾人：喜欢照顾他，给他按摩放松，看他舒服",
+  "いちゃいちゃ·日常撩：平时也随手碰他，挽胳膊、靠肩膀、偷亲一下",
+  "添い寝·抱着睡：比做更想要的是被他抱着睡一整夜",
+  "スローセックス·慢：喜欢慢慢来，把时间花在过程上",
+  "痴女·主动：不等他来，自己先扑上去",
+  "女王様·让他跪：喜欢发号施令，让他听她的",
+  "言葉責め·嘴上撩：用话逗他，点破他自己都不想承认的反应",
+  "焦らし·吊着他：故意不给，等他开口求",
+  "M女·疼一点：喜欢被他掐、被他按住，疼一点才觉得真实（两人事先说好的）",
+  "奉仕·伺候他：以伺候他为乐，看他满意自己也满足",
+  "主従·扮女仆：喜欢扮主仆，叫他主人、听他吩咐",
+  "羞恥·被盯着看：被他盯着看会害羞，越害羞越有感觉",
+  "ギャップ·反差：平时高冷或者乖巧，到床上完全换了一个人",
+  "背徳感·偷来的：知道这段关系见不得光，越见不得光越上头",
+  "我慢·憋着：一直忍着不出声，忍到最后忍不住",
+  "匂いフェチ·气味：迷他身上的味道，衬衫领口、烟草、汗",
+  "甘噛み·轻咬：喜欢轻轻咬他，肩膀、喉结、手指",
+  "マーキング·留痕：想在他身上留吻痕和牙印，让别人看见",
+  "口交·爱用嘴：喜欢用嘴伺候他，盯着他的反应",
+  "騎乗位·她在上面：喜欢在上面，自己掌握节奏",
+  "内射·留在里面：喜欢他留在里面，对她来说是信任，也是失控",
+  "耳舐め·耳边：喜欢贴在他耳边喘、舔他耳朵",
+  "淫語·床上说骚话：平时说话斯文，床上的话很下流，只说给他听",
+  "潮吹き·失控：身体会失控，第一次把她自己都吓到",
+  "パイズリ·用胸：对自己的胸有自信，喜欢用胸伺候他",
+  "镜子·看着做：喜欢在镜子前做，看自己被他抱着的样子",
+  "蒙眼·看不见：喜欢被蒙上眼睛，只靠触觉",
+  "丝巾·绑手：喜欢被丝巾绑住手，事先说好停下来的暗号",
+  "浴室·水汽：浴缸、淋浴间，热水和水汽里最放得开",
+  "密闭空间·怕被撞见：电梯、车里、包厢的门背后，怕被撞见反而更想要",
+  "玄关·等不及：进门鞋都来不及脱",
+  "遥控玩具·人前忍着：喜欢戴着他遥控的玩具出门，在人前忍着",
+  "拍照·只给他看：自己拍好看的照片发给他，只给他一个人看",
+  "打屁股·轻度：喜欢被他轻轻打屁股",
+  "被夸·要听好话：做的时候要听他夸她，夸得越具体越有感觉",
+  "丝袜·高跟：知道他喜欢，穿着丝袜和高跟做",
+  "事后·要被抱：做完一定要被抱着、被摸头",
+];
+function swDeepEpoch() { return _chatEpoch; }   // 换了聊天就加一（写到一半换了聊天，这一份不落）
+function swDeepHas(n) { var d = n && n.swDeep; return !!(d && typeof d === 'object' && SWD_FIELDS.every(function (f) { return String(d[f[0]] || '').trim(); })); }
+function swDeepNeeds(n) { return !!(n && n.swp && !n.isGroup && !swDeepHas(n)); }
+function swDeepText(d, pre, keys) { return SWD_FIELDS.filter(function (f) { return !keys || keys.indexOf(f[0]) !== -1; }).map(function (f) { return (pre || '') + f[1] + '：' + String(d[f[0]] || '').trim(); }).join('\n'); }
+function swDeepTagName(t) { return String(t || '').split('：')[0].trim(); }
+function swDeepApp(npc) { var m = String((npc && npc.bio) || '').match(/在「([^」]{1,30})」/); return (m && m[1]) || SWD_APP_DEF; }
+// 最近配上（有底牌）的几个人：按写底牌的时间排，最新的在前
+function swDeepRecent(sb, skip, max) {
+  var npcs = (sb && sb.npcs) || {}, out = [];
+  for (var k in npcs) {
+    if (!npcs.hasOwnProperty(k) || k === skip) continue;
+    var n = npcs[k];
+    if (!n || n.isGroup || !swDeepHas(n)) continue;
+    out.push({ name: k, d: n.swDeep, tags: Array.isArray(n.swDeepTags) ? n.swDeepTags : [], at: n.swDeepAt || n.last_ts || 0 });
+  }
+  out.sort(function (a, b) { return b.at - a.at; });
+  return out.slice(0, max == null ? SWD_RECENT : max);
+}
+function swDeepShort(r) { return '· ' + r.name + '：' + SWD_FIELDS.map(function (f) { return f[1] + ' ' + seenShort(r.d[f[0]], 60); }).join('／'); }
+// XP 标签：从挑过的那一份里抽 2–3 个；最近几个人用过的先不抽（不够了才放回来）；男娘不抽只有女人身体才有的那几个
+function swDeepPickXp(sb, name, rnd) {
+  rnd = rnd || Math.random;
+  var npc = sb && sb.npcs && sb.npcs[name], nn = /男娘/.test(String((npc && npc.bio) || ''));
+  var used = {};
+  swDeepRecent(sb, name).forEach(function (r) { r.tags.forEach(function (t) { used[swDeepTagName(t)] = 1; }); });
+  var pool = SWD_XP.filter(function (t) { return !SWD_XP_BAD_RE.test(t) && !(nn && SWD_XP_NN_SKIP && SWD_XP_NN_SKIP.test(t)); });
+  var fresh = pool.filter(function (t) { return !used[swDeepTagName(t)]; });
+  var k = rnd() < 0.5 ? 2 : 3;
+  var src = fresh.length >= k ? fresh : pool;
+  return swipeShuffle(src.slice(), rnd).slice(0, k);
+}
+// 写回来的五栏：认「栏名：内容」（加粗、序号、前面的横杠都认），也认 JSON；五栏缺一栏就算没写成
+var SWD_KEY = { '真正的处境': 's', '真实处境': 's', '真实的处境': 's', '处境': 's', '正在发生的事': 'ev', '正在发生的事情': 'ev', '正在发生': 'ev', '长期目标': 'lg', '长期': 'lg', '短期目标': 'sg', '短期': 'sg', 'xp': 'xp', '癖好': 'xp', '性癖': 'xp', 's': 's', 'ev': 'ev', 'lg': 'lg', 'sg': 'sg' };
+var SWD_EXTRA_RE = /软肋|弱点|口头禅|小习惯|说话|语气|口癖|秘密|备注|性格|外貌|标签|昵称/;   // 模型多写的栏名
+function swDeepKey(k) { return SWD_KEY[String(k || '').replace(/[（(][^）)]*[）)]/g, '').replace(/[\s*_#【】\[\]（）()「」"'：:\-•·\d.、]/g, '').toLowerCase()] || ''; }
+// 家规：存进去的字以后每一轮都要喂给模型，那两个字不进来
+function swDeepClean(s) {
+  s = String(s == null ? '' : s).replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+  var m = s.match(/^[「“"『]([^「」“”"『』]*)[」”"』]$/); if (m) s = m[1].trim();
+  return s.replace(/永远/g, '一直').replace(/拆迁/g, '动迁').replace(/拆穿/g, '戳穿').replace(/拆散/g, '分开').replace(/拆开/g, '打开').replace(/拆台/g, '搅局').replace(/拆伙/g, '散伙').replace(/拆解/g, '摆弄').replace(/拆/g, '动');
+}
+function parseSwDeep(raw) {
+  var txt = stripThink(String(raw == null ? '' : raw)).replace(/```[a-zA-Z]*/g, '').trim(), o = {};
+  function full() { return SWD_FIELDS.every(function (f) { return String(o[f[0]] || '').trim(); }); }
+  if (/\{\s*"/.test(txt)) {
+    var a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+    if (a !== -1 && b > a) { try { var j = JSON.parse(txt.slice(a, b + 1)); for (var jk in j) { var jf = swDeepKey(jk); if (jf && !o[jf] && j[jk] != null) o[jf] = String(j[jk]); } } catch (e) {} }
+  }
+  if (!full()) {
+    o = {};
+    var last = '', lines = txt.split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) { if (full()) break; continue; }
+      if (/^<\/?[a-zA-Z]/.test(line)) continue;
+      var fm = line.match(/^[-*•#\s\d.、]*\**\s*([^：:*]{1,10}?)\s*\**\s*[：:]\s*\**\s*(.*)$/), f = fm ? swDeepKey(fm[1]) : '';
+      if (f) { if (o[f] && full()) break; o[f] = fm[2]; last = f; }
+      else if (fm && (full() || SWD_EXTRA_RE.test(fm[1]))) { if (full()) break; last = ''; }   // 五栏以外的栏（软肋、口头禅……）：不收，后面的字也不拼进别的栏
+      else if (last) o[last] = String(o[last] || '') + ' ' + line;   // 一栏写成了两行：拼回去
+    }
+  }
+  var out = {};
+  SWD_FIELDS.forEach(function (fd) { out[fd[0]] = swDeepClean(o[fd[0]]); });
+  return SWD_FIELDS.every(function (fd) { return out[fd[0]]; }) ? out : null;
+}
+function swDeepSys(app) {
+  return '你在给「' + app + '」上刚和 User 配对成功的一个人写底牌。' + SWD_SCENE(app) + '\n' +
+    '主页是 TA 自己对外的说法；底牌是主页底下真实的那一层，只给后面写私信的人做构思用，User 看不到。\n\n' +
+    '【写底牌的你】你通晓万物，知晓过去与正在发生的世界：' + SWD_DOMAINS + '，各行各业怎么运转、钱从哪里来往哪里去、各色人心里怎么想，都在你的认识里。' +
+    '先用发散思维从 TA 的身份往外联想：TA 这一行这阵子在发生什么，TA 这个年纪、这个位置的人在为什么事操心，TA 身边有哪些人、欠着什么、等着什么——想得宽一点，再按自己的判断，每栏挑最贴这个人、最能把故事带起来的那一样写。\n\n' +
+    '【五栏】每栏一句话，只说一件事，三四十字，写具体的事实和目标，像编剧给自己留的便签。这几行以后每一轮都会给写私信的人看，多出来的字只会变成噪音、被他一遍遍搬进私信——细节、台词和形容 TA 的词都留给他现想。\n' +
+    '- 真正的处境：TA 真正图的是什么，主页没写的那一点；最近配上的人用过的理由换一个。\n' +
+    '- 正在发生的事：TA 那边眼下正在发生、会找上 User 的一件具体的事。\n' +
+    '- 长期目标：TA 这几年想要的一件事。\n' +
+    '- 短期目标：TA 这几周想办成的一件事。\n' +
+    '- XP：从下面给的标签里取，写成 TA 自己的版本。\n\n' +
+    '底牌要和主页、和已经聊过的话对得上：主页上的是 TA 选择让人看到的，底牌从那里往下挖。';
+}
+function swDeepInstr() { return '只写这五行，每行一句，以栏名开头：\n真正的处境：\n正在发生的事：\n长期目标：\n短期目标：\nXP：'; }
+function swDeepPrompt(sb, name, npc, tags, app) {
+  app = app || swDeepApp(npc);
+  var ordered = [{ role: 'system', content: swDeepSys(app) }];
+  ordered.push({ role: 'system', content: '【TA 的主页（配对时 User 看到的就是这些）】\n昵称：' + name + '\n' + String((npc && npc.bio) || '') });
+  var hist = ((npc && npc.dm_history) || []).filter(function (m) { return m && m.type !== 'system' && m.type !== 'dossier' && !m.pending; }).slice(-20);
+  if (hist.length) ordered.push({ role: 'system', content: '【TA 和 User 已经聊过的（说出口的话都算数：底牌和这些对得上）】\n' + hist.map(function (m) {
+    if (m.type === 'recall' && m.sender === 'USER') return 'User：（撤回了一条）';
+    return (m.sender === 'USER' ? 'User' : name) + ((m.type && m.type !== 'text') ? '[' + m.type + ']' : '') + '：' + String(m.content || '');
+  }).join('\n') });
+  // User 只给个大概（名字、年纪、外形），不给 TA 自己写的人设：4n 实测给了人设，五个人里五个都借人设里那一条把 User 卷进来
+  var card = String(swipeUserCard(sb) || '').split(/\n[^\n]*自己写的人设：/)[0].trim();
+  if (card) ordered.push({ role: 'system', content: '【User（只是个大概：TA 的事怎么找上门，到私信里再按 User 的样子现想）】\n' + card });
+  ordered.push({ role: 'system', content: '【TA 的 XP 标签（从标签库里抽的，写成 TA 自己的版本）】\n' + tags.map(function (t) { return '- ' + t; }).join('\n') });
+  var rec = swDeepRecent(sb, name);
+  if (rec.length) ordered.push({ role: 'system', content: '【最近配上的几个人的底牌——这个人要和他们明显不一样，五栏都换一个方向】\n' + rec.map(swDeepShort).join('\n') });
+  return { ordered: ordered, instr: swDeepInstr() };
+}
+// 写一个人的底牌：一次调用（独立 API 优先，回退照 swipeCall 那一套），写好存在联系人身上
+async function swDeepGen(name, app) {
+  var ep = swDeepEpoch();
+  var vars = getVariables({ type: 'chat' }), sb = vars && vars.sb, npc = sb && sb.npcs && sb.npcs[name];
+  if (!npc || !npc.swp || npc.isGroup) return false;
+  if (swDeepHas(npc)) return true;
+  var tags = swDeepPickXp(sb, name), pr = swDeepPrompt(sb, name, npc, tags, app);
+  var raw = await swipeCall(pr.ordered, pr.instr), d = parseSwDeep(raw);
+  if (!d) { console.warn('[SB] 底牌没认出格式（' + name + '），下一轮私信前再补。原始输出：\n' + raw); return false; }
+  if (ep !== swDeepEpoch()) return false;   // 写的时候换了聊天：这一份是上一个聊天的人
+  var ok = false;
+  await updateVariablesWith(function (v) {
+    var n = v && v.sb && v.sb.npcs && v.sb.npcs[name];
+    if (n && n.swp && !n.isGroup && !swDeepHas(n)) { n.swDeep = JSON.parse(JSON.stringify(d)); n.swDeepTags = tags.map(swDeepTagName); n.swDeepAt = Date.now(); ok = true; }
+    else if (n && swDeepHas(n)) ok = true;
+    return v;
+  }, { type: 'chat' });
+  return ok;
+}
+// 同一个人同一时间只写一份；已经有了就不写；刚失败过一分钟内不再补
+function swDeepEnsure(name, opt) {
+  name = String(name || '');
+  if (!name) return Promise.resolve(false);
+  var key = swDeepEpoch() + '|' + name;
+  if (_swDeep.p[key]) return _swDeep.p[key];
+  var vars = getVariables({ type: 'chat' }), npc = vars && vars.sb && vars.sb.npcs && vars.sb.npcs[name];
+  if (!swDeepNeeds(npc)) return Promise.resolve(swDeepHas(npc));
+  if (_swDeep.failAt[key] && Date.now() - _swDeep.failAt[key] < SWD_RETRY_MS) return Promise.resolve(false);
+  var p = Promise.resolve().then(function () { return swDeepGen(name, opt && opt.app); }).then(function (r) {
+    if (!r) _swDeep.failAt[key] = Date.now(); else delete _swDeep.failAt[key];
+    return r;
+  }, function (e) {
+    console.warn('[SB] 底牌没写成（' + name + '）：' + ((e && e.message) || e));
+    _swDeep.failAt[key] = Date.now();
+    return false;
+  }).then(function (r) { delete _swDeep.p[key]; return r; });
+  _swDeep.p[key] = p;
+  return p;
+}
+// 这一轮要说话的人里，配对来的、还没有底牌的（或者正在写的）先等它写完；返回有没有新写成的（有就重读一遍变量）
+async function swDeepPrep(sb, names) {
+  var npcs = (sb && sb.npcs) || {}, ep = swDeepEpoch(), todo = [];
+  (names || []).forEach(function (nm) { if (todo.indexOf(nm) === -1 && (swDeepNeeds(npcs[nm]) || _swDeep.p[ep + '|' + nm])) todo.push(nm); });
+  var got = false;
+  for (var i = 0; i < todo.length; i++) { if (await swDeepEnsure(todo[i])) got = true; }
+  return got;
+}
+// 私信那一轮的底牌块：点名的人（names）；没点名（刷新）＝最近聊过的十二个人里配对来的
+var SWD_DM_GUIDE = '下面是从交友 app 配对来的人主页底下真实的那一层，只给写私信的你做构思用：User 看不到，TA 也不会一上来就交代。主页是 TA 对外的说法，底牌是它底下的真相；两者对不上的地方，就是 TA 还没让 User 看到的部分。\n' +
+  '每一轮先站到 TA 的处境和目标里，用发散思维往外想：TA 此刻在忙什么、心里在盘算什么、这段关系这一轮往哪走一步——从 TA 的身份联想开去，挑一个具体的新角度写进这一轮。\n' +
+  '底牌一点一点露：一次露一小块，借具体的事、用新的说法露出来，让 User 自己拼出这个人；已经露过的就当两人都知道了，接着往下走。\n' +
+  '「正在发生的事」会往前走：照时间和私信里发生过的事把它推一步，让它找上门、把 User 卷进来。\n' +
+  '这几行是 TA 的背景，私信里的话从 TA 此刻的处境里现想，用 TA 自己会用的词。XP 等两人真走到亲密那一步才露出来，平常照常聊。';
+function swDeepBlock(sb, names) {
+  var npcs = (sb && sb.npcs) || {}, list = [], brief = !names;
+  if (names) list = names.slice();
+  else list = Object.keys(npcs).sort(function (a, b) { return ((npcs[b] && npcs[b].last_ts) || 0) - ((npcs[a] && npcs[a].last_ts) || 0); }).slice(0, 12);
+  var parts = [];
+  list.forEach(function (nm) {
+    var n = npcs[nm];
+    if (!n || n.isGroup || !n.swp || n.muted || n.blocked || !swDeepHas(n) || _swDeepSkip.indexOf(nm) !== -1) return;
+    parts.push('· ' + nm + '\n' + swDeepText(n.swDeep, '  ', brief ? SWD_BRIEF : null));
+  });
+  return parts.length ? '【配对来的人的底牌】' + SWD_DM_GUIDE + (brief ? '\n这一轮没点名谁：每人只列眼下正在发生的事和短期目标，够你判断谁这会儿有事找 User。' : '') + '\n' + parts.join('\n') : '';
+}
+// 群聊成员卡 / 通话档案里的那一段
+function swDeepGroupPart(npc) {
+  if (!npc || !npc.swp || !swDeepHas(npc)) return '';
+  return '【TA 的底牌（只给你构思用；群里谁都看不到，User 也看不到）】\n' + swDeepText(npc.swDeep) + '\n' +
+    '当着群里的人，底牌更是只露得出一点边角，私下才说的留给私信。这一轮说什么，用发散思维从 TA 的处境和目标里现想，用 TA 自己的话。\n';
+}
+function swDeepCallPart(npc) {
+  if (!npc || !npc.swp || !swDeepHas(npc)) return '';
+  return '【底牌（只给你构思用，User 看不到）】\n' + swDeepText(npc.swDeep) + '\n' +
+    '这是 TA 主页底下真实的那一层。通话里也是一点一点露：用发散思维从 TA 的处境和目标里现想这通电话说什么，用 TA 自己的话；「正在发生的事」可以在这通电话里往前走一步。XP 等两人真走到那一步才露。';
+}
+function handleSwDeepReq(p) { var nm = p && p.name; if (nm) swDeepEnsure(nm, { app: p.app }); }
+
 // ── 开场种子私信：填完表直接写进手机，零API调用 ──
 // （开场时主线正在生成正文，再叠私信+论坛调用必撞429。之后玩家回复某人/点🔄才真正调API。）
 // 顺带的好处：谢书砚那封长信每个玩家都保底收到，一字不差。
@@ -5613,6 +5859,7 @@ async function callProfile(sb, name, npc) {
   }
   if (!npc.persistent && npc.archetype) out.push('【身份标签】' + String(npc.archetype));
   if (npc.bio) out.push('【已知背景】' + String(npc.bio));
+  var dpC = swDeepCallPart(npc); if (dpC) out.push(dpC);   // 🂠 交友 app 配来的人：底牌
   var rmC = remarkOfNpc(npc); if (rmC && rmC !== name) out.push('【User 手机里给 TA 存的备注】' + rmC + '（他这么称呼 TA）');   // 📝
   var anL = anonSelfLine(sb, name); if (anL) out.push(anL.trim());
   var toyL = toyNpcLine(sb, name); if (toyL) out.push(String(toyL).trim());
@@ -5708,6 +5955,7 @@ async function handleCall(p) {
     var npc = sb && sb.npcs && sb.npcs[name];
     if (!npc) return done(false, '', '联系人不在通讯录里了');
     var kind = callKindCn(mode);
+    if (op === 'invite' && swDeepNeeds(npc)) swDeepEnsure(name);   // 🂠 还没底牌（老存档）：后台补上，这通电话不等它
     var lines = Array.isArray(p.lines) ? p.lines.slice() : [];
     var ordered, instr;
     if (op === 'summary') {
@@ -5883,6 +6131,7 @@ eventOn('sb_request_import', handleImport);
 eventOn('sd_request_import_entry', handleImportEntry);   // ✦ 暮星：注入正文 / 收下名片 → 只写世界书条目，不调模型
 eventOn('sb_request_translate', handleTranslate);
 eventOn('sb_request_ad_comments', handleAdComments);
+eventOn('sb_request_swdeep', handleSwDeepReq);              // 🂠 配上的那一刻写底牌（玩家看不到）
 eventOn('sb_request_swipe', handleSwipe);                    // 🃏 交友 app（翻糖）：一批主页
 eventOn('sb_request_mag', function (p) { generateMagazine(!!(p && p.force), (p && p.sections) || null); });
 eventOn('sb_request_playlist', ensurePlaylist);
