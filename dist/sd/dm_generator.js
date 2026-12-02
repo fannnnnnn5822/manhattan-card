@@ -1876,15 +1876,59 @@ function phoneToolsRejected(e) {
   return /\b(400|422)\b|Bad Request|Unprocessable|tool|function.?call|not support|unsupported|unknown (field|parameter)|unrecognized/i.test(m);
 }
 var PHONE_NO_TOOLS = {};   // 本次页面里判过「不认工具」的出口（main / indep:地址）
+// ══ 🧾 拒绝的原话交给面板（2026-12-02 夜，Fan：「只有知道模型怎么拒绝我们才知道怎么修」）══
+// phoneRefusalRetry 每次收场记一笔（只在内存里、只留最近几笔）：第一次的原话、重发那次的原话、重发是哪一种（去掉前言 / 补说明、
+// 带没带工具）、结果。调用方（通话 / 翻译 / 暮星起草）最后判成拒绝时，按交回来的那段字把这一笔领走，连同线路、模型
+// 放进事件的 refusal 字段交给面板弹窗（phoneRefusalInfo）。原话不进变量、不进存档、不进纪要和注入；面板那边另记「最近 10 条」在浏览器本地。
+// 重发的行为一点没变：这里只是旁边多记一笔。
+var PHONE_REFUSAL_REC = [];
+function phoneRefusalNote(rec) {
+  rec.ts = Date.now();
+  PHONE_REFUSAL_REC.push(rec);
+  if (PHONE_REFUSAL_REC.length > 8) PHONE_REFUSAL_REC.shift();
+}
+// 按交回调用方的那段字领走最近的那一笔（同一条出口、十分钟内）；领过就删，免得下次同样的话对上旧账
+function phoneRefusalTake(text, where) {
+  var s = String(text == null ? '' : text), now = Date.now();
+  for (var i = PHONE_REFUSAL_REC.length - 1; i >= 0; i--) {
+    var r = PHONE_REFUSAL_REC[i];
+    if (r.ret === s && (!where || r.where === where) && now - r.ts < 600000) { PHONE_REFUSAL_REC.splice(i, 1); return r; }
+  }
+  return null;
+}
+var REFUSAL_TEXT_CAP = 4000;   // 弹窗里给全文；拒绝本来就不会这么长（认拒绝只认 1500 字以内的），这只是个保险
+// 交给面板的那份：feature＝哪个功能（call_invite / call_turn / call_summary / translate / vesper）；route＝'main'（主 API）/ 'indep'（手机专用 API）；
+// model＝手机专用 API 填的模型名（主 API 的模型面板自己从酒馆设置里读，不发请求）；retry＝自动重发试没试、怎么试的、结果；
+// first＝第一次的原话；after＝重发那次的原话（和第一次一样就不重复给，same:true）
+function phoneRefusalInfo(feature, finalText, route, cfg, extra) {
+  var where = route === 'indep' ? '独立API' : '主API';
+  var rec = phoneRefusalTake(finalText, where);
+  var cap = function (s) { return String(s == null ? '' : s).slice(0, REFUSAL_TEXT_CAP); };
+  var info = { feature: feature, route: route === 'indep' ? 'indep' : 'main', model: route === 'indep' && cfg ? String(cfg.model || 'gpt-4o-mini') : '',
+    retry: rec ? { tried: true, tools: !!rec.tools, pre: rec.pre || '', preKinds: rec.preKinds || '', note: !!rec.note, outcome: rec.outcome, err: rec.err || '' } : { tried: false },
+    first: cap(rec ? rec.first : finalText), after: '', ts: Date.now() };
+  if (rec && rec.after && String(rec.after).trim()) {
+    if (String(rec.after).trim() === String(rec.first).trim()) info.same = true;
+    else info.after = cap(rec.after);
+  }
+  if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) info[k] = extra[k];
+  return info;
+}
 // 被拒后的那一次重发（两个出口共用）。send(useTools) 发请求；first＝第一次的原话。不会抛。
 // pre（12-02 晚）＝这份请求带的前言 { key, skipped }（见「被拒后去掉前言」）；没带前言是 null，照旧补说明重发
 async function phoneRefusalRetry(where, first, key, send, beforeSend, pre) {
   var useTools = !PHONE_NO_TOOLS[key];
   var how = !pre ? '补一句说明' : (pre.skipped ? '带回前言' : '去掉前言（' + pre.key + '）');
-  console.warn('[SD-S v4] 模型把这次推掉了（' + where + '），' + how + (useTools ? '、改用工具交稿' : '') + '再发一次：', String(phoneReplyText(first)).slice(0, 200));
+  var firstText = String(phoneReplyText(first));
+  console.warn('[SD-S v4] 模型把这次推掉了（' + where + '），' + how + (useTools ? '、改用工具交稿' : '') + '再发一次：', firstText.slice(0, 200));
   if (pre && pre.skipped) {   // 先不带前言也被拒：那条记录作废，以后照常带
     delete PHONE_PRE_SKIP[pre.key];
     console.warn('[SD-S v4] 不带前言也被拒了（' + pre.key + '），这条路以后照常带前言');
+  }
+  // 12-02 夜：每个收场都记一笔给弹窗用（见上面「拒绝的原话交给面板」）；ret＝这一次交回调用方的那段字
+  function note(outcome, after, err, ret) {
+    phoneRefusalNote({ where: where, first: firstText, after: after == null ? '' : String(after), outcome: outcome, err: err ? String(err).slice(0, 160) : '',
+      tools: useTools, pre: !pre ? '' : (pre.skipped ? 'restored' : 'stripped'), preKinds: pre ? String(pre.key).split('|')[0] : '', note: !pre, ret: ret });
   }
   var plainVia = pre ? '不带工具' : '只补说明';
   for (var k = 0; k < 2; k++) {
@@ -1893,10 +1937,11 @@ async function phoneRefusalRetry(where, first, key, send, beforeSend, pre) {
       var r = await send(useTools);
       var t = phoneReplyText(r);
       var via = !useTools ? plainVia : (r && typeof r === 'object' && String(phoneToolText(r.tool_calls)).trim() ? '工具交稿' : '工具没用上，正文');
-      if (!String(t).trim()) { console.warn('[SD-S v4] 重发回了空白（' + where + '，' + via + '），交回第一次的原话'); return first; }
+      if (!String(t).trim()) { console.warn('[SD-S v4] 重发回了空白（' + where + '，' + via + '），交回第一次的原话'); note('empty', '', '', firstText); return first; }
       if (phoneLooksRefused(t)) {
         console.warn('[SD-S v4] ' + (pre ? (pre.skipped ? '带回前言' : '去掉前言') : '补了说明') + '还是不写（' + where + '，' + via + '），交回第一次的原话：', String(t).slice(0, 200));
         if (pre && !pre.skipped) console.warn('[SD-S v4] 去掉前言也被拒（' + pre.key + '），这条路下次照常带前言');
+        note('refused', t, '', firstText);
         return first;
       }
       console.log('[SD-S v4] 被拒后重发拿到内容（' + where + '，' + via + '，' + String(t).length + ' 字）');
@@ -1904,6 +1949,7 @@ async function phoneRefusalRetry(where, first, key, send, beforeSend, pre) {
         PHONE_PRE_SKIP[pre.key] = true;
         console.log('[SD-S v4] 去掉前言就写出来了（' + pre.key + '），本页面里这条路以后先不带前言');
       }
+      note('content', t, '', String(t));   // 调用方要是还判它是拒绝（强标记），弹窗里两段都给
       return t;
     } catch (e) {
       if (useTools && k === 0 && phoneToolsRejected(e)) {
@@ -1912,9 +1958,11 @@ async function phoneRefusalRetry(where, first, key, send, beforeSend, pre) {
         continue;
       }
       console.warn('[SD-S v4] 被拒后重发失败（' + where + '），交回第一次的原话', e);
+      note('error', '', (e && e.message) || e, firstText);
       return first;
     }
   }
+  note('error', '', '', firstText);
   return first;
 }
 function floorLogTail() { return lsGet('sbnyc_floorlog') === '1'; }
@@ -4374,10 +4422,11 @@ async function handleTranslate(p) {
     if (!m) return;
     if (m.zh) { try { eventEmit('sb_updated'); } catch (e) {} return; }
     var sys = '把下面这条手机私信忠实翻译成中文。人名/地名/品牌保留英文。只输出译文，不要任何其他文字。';
-    var raw = null;
+    var raw = null, route = 'main';
     var cfg = getApiCfg();
-    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], m.content, 2000); } catch (e) { raw = indepFailed(e); } }
+    if (cfg) { try { raw = await callIndependent(cfg, [{ role: 'system', content: sys }], m.content, 2000); route = 'indep'; } catch (e) { raw = indepFailed(e); } }
     if (raw == null) {
+      route = 'main';
       await waitForSlot();
       raw = await phoneGenRaw({ user_input: m.content, should_silence: true, max_chat_history: 0, ordered_prompts: [{ role: 'system', content: sys }] });
     }
@@ -4388,6 +4437,8 @@ async function handleTranslate(p) {
     if (phoneRefusedForSure(zh) && !phoneLooksRefused(m.content)) {
       console.warn('[SD-S v4] 翻译：模型回的是拒绝，不当译文：', zh.slice(0, 200));
       notifyFail('翻译失败：这一条模型没翻出来，可以再点一次或换个模型');
+      // 12-02 夜：模型的原话交给面板弹出来（只在界面上，不存）
+      try { eventEmit('sd_model_refusal', phoneRefusalInfo('translate', phoneReplyText(raw), route, cfg, { who: p.name })); } catch (e) {}
       return;
     }
     await updateVariablesWith(function (v) {
@@ -6153,13 +6204,15 @@ var CALL_REFUSED_MSG = {
   summary: '通话纪要模型没写出来'
 };
 // p = { id, op:'invite'|'turn'|'summary', name, mode, says, lines:[{w:'me'|'them', k:'line'|'scene', t}] }
-// 回 sb_call_result { id, op, name, ok, text, err, refused? }——原文交回面板，接/拒和 [画面] 由面板拆
+// 回 sb_call_result { id, op, name, ok, text, err, refused?, refusal? }——原文交回面板，接/拒和 [画面] 由面板拆
+// refusal（12-02 夜）＝模型拒绝时它的原话和线路、重发情况（phoneRefusalInfo），面板只拿来弹窗，不当台词、不存
 async function handleCall(p) {
   p = p || {};
   var id = p.id, op = p.op, name = p.name, mode = p.mode === 'video' ? 'video' : 'audio';
-  function done(ok, text, err, refused) {
+  function done(ok, text, err, refused, refusal) {
     var r = { id: id, op: op, name: name, ok: !!ok, text: text || '', err: err || '' };
     if (refused) r.refused = true;   // 12-02 晚：模型回的是拒绝——面板直接把 err 那句给玩家看
+    if (refusal) r.refusal = refusal;   // 12-02 夜：另一个字段放原话，text 照旧空着
     try { eventEmit('sb_call_result', r); } catch (e) {}
   }
   try {
@@ -6213,13 +6266,14 @@ async function handleCall(p) {
       else if (tr) instr = '（User 刚在' + kind + '里说了上面记录中最后的话。请生成「' + name + '」的' + (mode === 'video' ? '画面与台词' : '台词') + '。）';
       else instr = '（User 刚刚拨通了「' + name + '」的' + kind + '，对方已接听。请生成「' + name + '」接通后的开场' + (mode === 'video' ? '画面与台词' : '台词') + '。）';
     }
-    var raw = null;
+    var raw = null, route = 'main';
     var cfg = getApiCfg();
     if (cfg) {
-      try { raw = await callIndependent(cfg, ordered, instr); }
+      try { raw = await callIndependent(cfg, ordered, instr); route = 'indep'; }
       catch (e) { raw = indepFailed(e, true); }
     }
     if (raw == null) {
+      route = 'main';
       // 通话不走手机的每分钟限速（Fan 10-12：人在电话那头干等不行）——拨号、每一轮说话都直接发；只有挂断后的纪要在后台排队
       if (op === 'summary') await waitForSlot();
       raw = await phoneGenRaw({ user_input: instr, should_silence: true, max_chat_history: 0, ordered_prompts: ordered }, op !== 'summary');
@@ -6230,7 +6284,9 @@ async function handleCall(p) {
     // 不当对方的台词、不进通话记录（也就不进纪要、通话记忆、私信上下文和正文注入）；纪要被拒就当没写纪要（回看用原文）
     if (phoneRefusedForSure(text)) {
       console.warn('[SD-S v4] 通话（' + op + '）模型回的是拒绝，不当台词：', text.slice(0, 200));
-      return done(false, '', CALL_REFUSED_MSG[op] || CALL_REFUSED_MSG.turn, true);
+      // 12-02 夜：原话放进 refusal 字段给面板弹窗（纪要那次面板只记不弹）
+      return done(false, '', CALL_REFUSED_MSG[op] || CALL_REFUSED_MSG.turn, true,
+        phoneRefusalInfo('call_' + (CALL_REFUSED_MSG[op] ? op : 'turn'), phoneReplyText(raw), route, cfg, { mode: mode, who: name }));
     }
     done(true, text);
   } catch (e) {
@@ -6308,7 +6364,11 @@ function vesperLooksRefused(t) { t = String(t || '').trim(); return t.length < 4
 var _vesperBusy = false;
 async function handleVesperDraft(p) {
   var nonce = p && p.nonce;
-  function fail(kind, msg) { try { eventEmit('sd_vesper_draft_failed', { nonce: nonce, kind: kind, msg: msg || '' }); } catch (e) {} }
+  function fail(kind, msg, refusal) {   // refusal（12-02 夜）：被拒时模型的原话，面板弹窗用
+    var d = { nonce: nonce, kind: kind, msg: msg || '' };
+    if (refusal) d.refusal = refusal;
+    try { eventEmit('sd_vesper_draft_failed', d); } catch (e) {}
+  }
   if (_vesperBusy) { fail('error', '上一份还在起草'); return; }
   _vesperBusy = true;
   try {
@@ -6323,19 +6383,24 @@ async function handleVesperDraft(p) {
     var pr = vesperDraftPrompt(uid, home, plot, (p && p.current) || '');
     var ordered = [{ role: 'system', content: pr.sys }];
     try { eventEmit('sb_status', '✦ 照你的剧情起草中…'); } catch (e) {}
-    var raw = null;
+    var raw = null, route = 'main';
     var cfg = getApiCfg();
     if (cfg) {
-      try { raw = await callIndependent(cfg, ordered, pr.instr); }   // 不传 max_tokens
+      try { raw = await callIndependent(cfg, ordered, pr.instr); route = 'indep'; }   // 不传 max_tokens
       catch (e) { raw = indepFailed(e, true); }
     }
     if (raw == null) {
+      route = 'main';
       await waitForSlot();
       raw = await phoneGenRaw({ user_input: pr.instr, should_silence: true, max_chat_history: 0, ordered_prompts: ordered });
     }
     var text = vesperCleanDraft(typeof raw === 'string' ? raw : (raw && raw.content) || '');
     if (!text) { console.warn('[SD-S v4] vesper draft: empty output', raw); fail('empty', '再点一次，或者换个模型'); return; }
-    if (vesperLooksRefused(text)) { console.warn('[SD-S v4] vesper draft refused:', text); fail('refused', '换个模型，或者自己先写两句再让它接着改'); return; }
+    if (vesperLooksRefused(text)) {
+      console.warn('[SD-S v4] vesper draft refused:', text);
+      fail('refused', '换个模型，或者自己先写两句再让它接着改', phoneRefusalInfo('vesper', phoneReplyText(raw), route, cfg));   // 12-02 夜：原话给面板弹窗
+      return;
+    }
     try { eventEmit('sd_vesper_draft', { nonce: nonce, text: text }); } catch (e) {}
     console.log('[SD-S v4] vesper draft ok (' + text.length + ' chars)');
   } catch (e) {

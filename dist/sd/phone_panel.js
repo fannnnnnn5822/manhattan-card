@@ -2386,6 +2386,7 @@
     toast(p.kind === 'nodata' ? 'warning' : 'error', '✦ 起草没成：' + (VESPER_FAIL[p.kind] || VESPER_FAIL.error) + (p.msg ? '——' + p.msg : ''));
     setStatus('⚠️ 起草没成');
     if (currentPage === 'vesper') openVesper();
+    if (p.kind === 'refused' && p.refusal) showRefusal(p.refusal);   // 🧾 12-02 夜：模型的原话弹出来
   }
   // 入会小窗（写死的文案，不调模型）：点「进门」才算打开
   function vesperIntro(onYes, onNo) {
@@ -6608,6 +6609,24 @@
     '#sbnyc-panel .sw-empty.done .sw-radar i{animation:none;opacity:.5;}#sbnyc-panel .sw-empty.done .sw-radar i:nth-child(2){transform:scale(1.55);opacity:.28;}#sbnyc-panel .sw-empty.done .sw-radar i:nth-child(3){transform:scale(2.1);opacity:.12;}',
     '@keyframes swInL{from{transform:rotate(-8deg) translateX(-90px);opacity:0;}to{transform:rotate(-8deg) translateX(10px);opacity:1;}}',
     '@keyframes swInR{from{transform:rotate(8deg) translateX(90px);opacity:0;}to{transform:rotate(8deg) translateX(-10px);opacity:1;}}',
+    // 🧾 模型拒绝弹窗 + 拒绝记录（12-02 夜）：手机里弹在 .sb-screen 上（盖过通话屏）；好友主页开着时弹在 #sdfp-root 上。
+    // 颜色先取手机的变量，取不到（在好友主页里）就取主页的 --sdfp-*，再不行用白天默认；夜间两边各自跟着变
+    '#sbnyc-panel .sbrf,#sdfp-root .sbrf{position:absolute;top:0;left:0;right:0;bottom:0;z-index:90;margin:0;padding:16px;box-sizing:border-box;background:rgba(10,12,18,.58);display:flex;align-items:center;justify-content:center;animation:sdVsFade .22s ease both;}',
+    '#sbnyc-panel .sbrf-card,#sdfp-root .sbrf-card{width:100%;max-width:340px;max-height:100%;display:flex;flex-direction:column;box-sizing:border-box;margin:0;padding:16px 16px 12px;background:var(--paper-2,var(--sdfp-paper-2,#fbf9f4));color:var(--ink,var(--sdfp-ink,#1f2937));border:.5px solid var(--gold,var(--sdfp-gold,#b89968));border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.35);font-family:var(--font-sans,-apple-system,"PingFang SC","Helvetica Neue",sans-serif);text-align:left;}',
+    '#sbnyc-panel .sbrf-all,#sdfp-root .sbrf-all{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-user-select:text;user-select:text;cursor:auto;margin:0;padding:0;}',
+    '#sbnyc-panel .sbrf-ttl,#sdfp-root .sbrf-ttl{flex:none;margin:0 0 10px;padding:0;font-size:15px;font-weight:600;line-height:1.5;color:var(--ink,var(--sdfp-ink,#1f2937));}',
+    '#sbnyc-panel .sbrf-h,#sdfp-root .sbrf-h{margin:0 0 6px;padding:0;font-size:14.5px;font-weight:600;line-height:1.5;color:var(--ink,var(--sdfp-ink,#1f2937));}',
+    '#sbnyc-panel .sbrf-meta,#sdfp-root .sbrf-meta{margin:0 0 8px;padding:0;font-size:11.5px;line-height:1.6;color:var(--ink-sub,var(--sdfp-ink-sub,#6b7280));word-break:break-word;}',
+    '#sbnyc-panel .sbrf-lab,#sdfp-root .sbrf-lab{margin:8px 0 3px;padding:0;font-size:11px;letter-spacing:1px;color:var(--gold,var(--sdfp-gold,#b89968));}',
+    '#sbnyc-panel pre.sbrf-txt,#sdfp-root pre.sbrf-txt{margin:0;padding:9px 11px;white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;font-family:inherit;font-size:12.5px;line-height:1.65;background:var(--paper,var(--sdfp-paper,#f5f3ee));color:var(--ink,var(--sdfp-ink,#1f2937));border:1px solid var(--line,var(--sdfp-line,rgba(26,42,58,.14)));border-radius:10px;-webkit-user-select:text;user-select:text;}',
+    '#sbnyc-panel .sbrf-b,#sdfp-root .sbrf-b{flex:none;display:flex;gap:10px;margin:12px 0 0;padding:0;}',
+    '#sbnyc-panel .sbrf-b button,#sdfp-root .sbrf-b button{flex:1;min-height:0;height:auto;margin:0;padding:9px 0;border-radius:12px;font-size:13px;letter-spacing:1px;cursor:pointer;font-family:inherit;box-shadow:none;background:transparent;border:1px solid var(--line,var(--sdfp-line,rgba(26,42,58,.14)));color:var(--ink-sub,var(--sdfp-ink-sub,#6b7280));-webkit-text-fill-color:currentColor;}',
+    '#sbnyc-panel .sbrf-b button.sbrf-ok,#sdfp-root .sbrf-b button.sbrf-ok{background:var(--gold,var(--sdfp-gold,#b89968));border-color:var(--gold,var(--sdfp-gold,#b89968));color:#fff;}',
+    '#sbnyc-panel .sbrf-b button[disabled],#sdfp-root .sbrf-b button[disabled]{opacity:.45;cursor:default;}',
+    '#sbnyc-panel .sbrf-tip,#sdfp-root .sbrf-tip{flex:none;margin:8px 0 0;padding:0;font-size:11px;line-height:1.5;text-align:center;color:var(--ink-sub,var(--sdfp-ink-sub,#6b7280));}',
+    '#sbnyc-panel .sbrf-item{margin:0 0 12px;padding:0 0 12px;border-bottom:1px dashed var(--line);}#sbnyc-panel .sbrf-item:last-child{border-bottom:none;margin-bottom:0;}',
+    '#sbnyc-panel .sbrf-no{margin:0 0 2px;padding:0;font-size:10.5px;letter-spacing:1px;color:var(--gold);}',
+    '#sbnyc-panel .sbrf-none{margin:0;padding:8px 0;font-size:12.5px;line-height:1.7;color:var(--ink-sub);}',
   ].join('\n');
 
   // ── 挂载（先拆旧的，脚本重载/换聊天时不留双份） ──
@@ -10255,6 +10274,9 @@
     h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">导出 = 把全部手机数据（联系人/钱包/衣橱/日程/私信记录/设置）下载为一个 .json 文件。导入 = 选之前导出的文件覆盖当前数据。<b>导入不可逆，建议先导出一份备份。</b></div>';
     h += '<div style="display:flex;margin:4px 14px 6px;"><button class="sb-abtn" id="sbnyc-reset" style="flex:1;color:var(--red);">' + sbIcon('refresh', 14) + ' 初始化聊天（回档到 Day 1）</button></div>';
     h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">重置所有联系人和私信记录，游戏日回到第 1 天，钱包/日程清空——但保留你的个人档案（名字/年龄/签证/学校）。需<b>连续确认三次</b>才会执行，防止误触。</div>';
+    // 🧾 12-02 夜：模型拒绝的原话（最近 10 条，只存在这台浏览器里）——玩家事后能翻出来发给我们
+    h += '<div style="display:flex;margin:4px 14px 6px;"><button class="sb-abtn" id="sbnyc-refusal-log" style="flex:1;">' + esc(refusalLogBtnLabel()) + '</button></div>';
+    h += '<div class="sb-empty" style="font-style:normal;text-align:left;padding:4px 16px;">模型不肯写的时候它说了什么，记在这台浏览器里。发给作者能帮我们修。</div>';
     // 二创致谢（Fan 拍板的署名规则：有开关的写在开关上，没开关的列在这里）
     h += '<div class="sb-empty" style="padding:14px 16px 18px;">🎁 📅日历 · 💳流水 · 🖼️壁纸 · ⏱点时间校准 · 消息带日期与时间分割线 · 📤数据导出/导入/回档 —— 来自 UWU 老师的二创贡献<br>❤️ 透明背景模式 —— 来自藐姑射仙老师，爱来自藐姑射仙<br>😀 88 张表情包 —— 《霖州往事》作者好大鱼老师授权提供，感谢好大鱼老师<br>📞 语音/视频通话 —— 好大鱼老师授权移植（通话屏、接听/拒接、视频画面、通话纪要和配套的破限提示词），感谢好大鱼老师<br>🎙 真人语音通话 —— 流式播放、逐句朗读、酒馆代理等参考并移植自常夜灯老师的《镜译》（MirrorTranslate）与 Yoren 老师的《通用通讯终端 V4》，感谢两位老师授权<br>🎚 自动来消息的三路开关（冷清/活跃/按轮数/按分钟）—— 来自凌keke老师的二创《私信生成器控制版》<br>👤 个人主页（房产/车/公司/收藏，点主屏「个人主页」进）—— 来自凌keke老师的二创《一掷千金 · 用户个人主页》，感谢凌keke老师</div>';
     // ✦ Club Vesper 暮星俱乐部：设置页最下面一行开关（默认关；跟设备走）
@@ -10363,6 +10385,8 @@
       }
     });
     // Key 框 readonly 到聚焦才解锁：安卓 autofill 只认这招，真点进去照常能输入（两个 key 框都套）
+    var rfBtn = chatEl.querySelector('#sbnyc-refusal-log');   // 🧾 模型拒绝记录
+    if (rfBtn) rfBtn.addEventListener('click', function (ev) { ev.stopPropagation(); refusalLogView(); });
     var kIn = chatEl.querySelector('#sbnyc-cfg-key');
     if (kIn) kIn.addEventListener('focus', function () { kIn.removeAttribute('readonly'); });
     var kIn2 = chatEl.querySelector('#sbnyc-on-key');
@@ -11332,9 +11356,211 @@
     if (out.length > cap) { console.warn('[SugarOS 通话] 单轮输出 ' + out.length + ' 条，超上限截为 ' + cap + ' 条'); out = out.slice(0, cap); }
     return out;
   }
+  // ══ 🧾 模型拒绝：弹出它的原话 + 最近 10 条记录（2026-12-02 夜）══
+  // Fan：「这个写出来的确不好，最好能弹出来，因为只有知道模型怎么拒绝我们才知道怎么修」。
+  // 生成器（通话 / 翻译 / 暮星起草）和好友主页（隐秘档案）最后判成「模型拒绝」时，把它的原话放在另一个字段里交过来：
+  //   sb_call_result.refusal、sd_model_refusal（翻译）、sd_vesper_draft_failed.refusal、SugarOS.showRefusal（好友主页）。这里：
+  //   ① 弹一个小窗：一句说清这是模型的原话、哪个功能、哪条线路（主 API / 手机专用 API）和模型、自动重发试没试怎么试的、原话全文（可滚、可选），
+  //      两次都拒且两段原话不一样就两段都给；「复制」「知道了」，底下一句「把这段发给作者能帮我们修」。纪要那次只记不弹。
+  //   ② 记进这台浏览器本地的「最近 10 条」（localStorage sbnyc_refusal_log，每段原话最多 2000 字）；⚙ 设置里「模型拒绝记录（最近 10 条）」能看、复制全部、清空。
+  // 原话不进聊天变量、不进通话记录 / 私信 / 纪要 / 注入 / 语音——弹窗只在界面上。
+  var REFUSAL_LOG_LS = 'sbnyc_refusal_log';
+  var REFUSAL_LOG_MAX = 10;
+  var REFUSAL_LOG_CAP = 2000;
+  var REFUSAL_HEAD = {
+    call_invite: '模型没写对方的反应，它的原话是：',
+    call_turn: '模型没写这一句，它的原话是：',
+    call_summary: '模型没写通话纪要，它的原话是：',
+    translate: '模型没翻这一条，它的原话是：',
+    dossier: '模型没写隐秘档案，它的原话是：',
+    vesper: '模型没起草名片，它的原话是：'
+  };
+  var _rfQ = [], _rfEl = null;   // 排队等着弹的（同时来好几条就一条一条弹）；正开着的那个
+  function refusalHead(x) { return REFUSAL_HEAD[x.feature] || '模型没写这一段，它的原话是：'; }
+  function refusalFeatureCn(x) {
+    var call = x.mode === 'video' ? '视频通话' : '语音通话';
+    var f = { call_invite: call + ' · 拨号', call_turn: call + ' · 说话', call_summary: call + ' · 通话纪要', translate: '私信翻译',
+      dossier: '好友主页 · 隐秘档案', vesper: '暮星俱乐部 · 名片起草' }[x.feature] || (String(x.feature || '') || '手机里的生成');
+    return f + (x.who ? '（' + x.who + '）' : '');
+  }
+  // 主 API 用的是哪个模型：只读酒馆自己的连接设置（不发请求）；读不到就空着
+  function tavernModelName() {
+    try {
+      var ST = VIEW.SillyTavern || (typeof SillyTavern !== 'undefined' ? SillyTavern : null);
+      var c = ST && typeof ST.getContext === 'function' ? ST.getContext() : null;
+      if (!c) return '';
+      var cc = !c.mainApi || c.mainApi === 'openai', m = '', cs = c.chatCompletionSettings, src = cs && cs.chat_completion_source;
+      if (cc && typeof c.getChatCompletionModel === 'function') { try { m = c.getChatCompletionModel() || ''; } catch (e) {} }
+      if (!m && cc && src) m = cs[src === 'makersuite' ? 'google_model' : src + '_model'] || cs.model || '';   // Google AI Studio 的模型名存在 google_model
+      if (!m && typeof c.onlineStatus === 'string' && c.onlineStatus !== 'no_connection') m = c.onlineStatus;
+      return m ? String(m).slice(0, 100) + (cc && src ? ' @' + src : '') : '';
+    } catch (e) { return ''; }
+  }
+  function refusalRouteCn(x) {
+    var r = x.route === 'indep' ? '手机专用 API' : '主 API' + (x.via === 'generate' ? '（走你的预设）' : '');
+    return r + (x.model ? ' · 模型 ' + x.model : ' · 模型名没读到');
+  }
+  function refusalRetryCn(x) {
+    var rt = x.retry || {};
+    if (!rt.tried) return '没有自动重发';
+    var how = [];
+    if (rt.pre === 'stripped') how.push('去掉开头那段说明' + (rt.preKinds ? '（' + rt.preKinds + '）' : ''));
+    else if (rt.pre === 'restored') how.push('带回开头那段说明' + (rt.preKinds ? '（' + rt.preKinds + '）' : ''));
+    if (rt.note) how.push('补了一句「这不是破限」');
+    how.push(rt.tools ? '带工具交稿' : '不带工具');
+    var res = { refused: '重发后还是拒绝', empty: '重发回了空白', error: '重发出错了' + (rt.err ? '（' + rt.err + '）' : ''), content: '重发回的话也是拒绝' }[rt.outcome] || '';
+    return '重发过一次，' + how.join('、') + (res ? '；' + res : '') + (x.same ? '（两次原话一字不差）' : '');
+  }
+  function refusalTimeCn(ts) {
+    var d = new Date(Number(ts) || Date.now());
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  // 交来的 refusal 规整一遍（字段全是字符串 / 布尔，长度有上限）；fromLog＝从记录里读出来的，模型名不再补（补的就是现在的模型了）
+  function refusalNorm(info, fromLog) {
+    var x = info || {};
+    var s = function (v, cap) { return String(v == null ? '' : v).slice(0, cap); };
+    var rt = x.retry && typeof x.retry === 'object' ? x.retry : {};
+    var o = { ts: Number(x.ts) || Date.now(), feature: s(x.feature, 40), mode: x.mode === 'video' ? 'video' : (x.mode ? 'audio' : ''), who: s(x.who, 60),
+      route: x.route === 'indep' ? 'indep' : 'main', via: s(x.via, 20), model: s(x.model, 140),
+      retry: { tried: !!rt.tried, tools: !!rt.tools, pre: s(rt.pre, 12), preKinds: s(rt.preKinds, 40), note: !!rt.note, outcome: s(rt.outcome, 12), err: s(rt.err, 160) },
+      same: !!x.same, first: s(x.first, 8000), after: s(x.after, 8000) };
+    if (o.after && o.after.trim() === o.first.trim()) { o.after = ''; o.same = true; }
+    if (!o.model && o.route === 'main' && !fromLog) o.model = tavernModelName();
+    return o;
+  }
+  function refusalMeta(x) {
+    return ['功能：' + refusalFeatureCn(x), '线路：' + refusalRouteCn(x), '自动重发：' + refusalRetryCn(x), '时间：' + refusalTimeCn(x.ts)];
+  }
+  // 「复制」拿到的：那句标题 + 几行说明 + 原话（两段时标「第一次」「自动重发后」）
+  function refusalCopyText(x) {
+    var out = [refusalHead(x)].concat(refusalMeta(x));
+    if (x.after) out.push('', '【第一次】', x.first, '', '【自动重发后】', x.after);
+    else out.push('', x.first);
+    return out.join('\n');
+  }
+  function refusalLogRead() {
+    try {
+      var a = JSON.parse(VIEW.localStorage.getItem(REFUSAL_LOG_LS) || '[]');
+      return Array.isArray(a) ? a.filter(function (e) { return e && typeof e === 'object'; }).slice(0, REFUSAL_LOG_MAX) : [];
+    } catch (e) { return []; }
+  }
+  function refusalLogAdd(x) {
+    var e = JSON.parse(JSON.stringify(x));
+    e.first = String(e.first || '').slice(0, REFUSAL_LOG_CAP);
+    e.after = String(e.after || '').slice(0, REFUSAL_LOG_CAP);
+    var a = refusalLogRead();
+    a.unshift(e);
+    try { VIEW.localStorage.setItem(REFUSAL_LOG_LS, JSON.stringify(a.slice(0, REFUSAL_LOG_MAX))); } catch (er) {}
+  }
+  function refusalLogClear() { try { VIEW.localStorage.removeItem(REFUSAL_LOG_LS); } catch (e) {} }
+  function refusalLogCopyAll() {
+    var a = refusalLogRead();
+    return ['一掷千金 · 模型拒绝记录（最近 ' + a.length + ' 条，新的在前）'].concat(a.map(function (e, i) {
+      return '#' + (i + 1) + '\n' + refusalCopyText(refusalNorm(e, true));
+    })).join('\n\n————————\n\n');
+  }
+  // 复制：先走剪贴板（同长按菜单「复制」那条路）；不让用就把小窗里的字全选上，试一下 execCommand，不行让玩家自己长按复制
+  function refusalCopy(txt, selEl) {
+    var fallback = function () {
+      var done = false;
+      try {
+        var rg = DOC.createRange(); rg.selectNodeContents(selEl);
+        var sl = VIEW.getSelection(); sl.removeAllRanges(); sl.addRange(rg);
+        done = !!DOC.execCommand('copy');
+      } catch (e) {}
+      toast(done ? 'success' : 'info', done ? '📋 已复制' : '已经帮你全选上了，长按或 Ctrl+C 复制');
+    };
+    try {
+      if (VIEW.navigator.clipboard && VIEW.navigator.clipboard.writeText) {
+        VIEW.navigator.clipboard.writeText(txt).then(function () { toast('success', '📋 已复制'); }, fallback);
+        return;
+      }
+    } catch (e) {}
+    fallback();
+  }
+  function refusalBodyHtml(x) {
+    var meta = refusalMeta(x).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join('');
+    var txt = x.after
+      ? '<div class="sbrf-lab">第一次</div><pre class="sbrf-txt">' + esc(x.first) + '</pre><div class="sbrf-lab">自动重发后</div><pre class="sbrf-txt">' + esc(x.after) + '</pre>'
+      : '<pre class="sbrf-txt">' + esc(x.first) + '</pre>';
+    return '<div class="sbrf-h">' + esc(refusalHead(x)) + '</div><div class="sbrf-meta">' + meta + '</div>' + txt;
+  }
+  function refusalPopHtml(x) {
+    return '<div class="sbrf-card" role="dialog" aria-modal="true" aria-label="模型拒绝的原话">' +
+      '<div class="sbrf-all">' + refusalBodyHtml(x) + '</div>' +
+      '<div class="sbrf-b"><button type="button" class="sbrf-cp">复制</button><button type="button" class="sbrf-ok">知道了</button></div>' +
+      '<div class="sbrf-tip">把这段发给作者能帮我们修</div></div>';
+  }
+  function refusalPopNext() {
+    if (_rfEl && _rfEl.parentNode) {
+      // 开着的那个挂在已经关掉的好友主页里（看不见）：挪回手机里，别把后面的堵住
+      try { if (_rfEl.parentNode !== screenEl && _rfEl.getClientRects && !_rfEl.getClientRects().length) screenEl.appendChild(_rfEl); } catch (e) {}
+      return;
+    }
+    var it = _rfQ.shift();
+    if (!it) { _rfEl = null; return; }
+    var host = it.host || screenEl;
+    var box = DOC.createElement('div');
+    box.className = 'sbrf';
+    box.innerHTML = refusalPopHtml(it.x);
+    host.appendChild(box);
+    _rfEl = box;
+    box.addEventListener('click', function (e) {
+      e.stopPropagation();   // 别让下面的手机 / 主页当成点了别处
+      var b = e.target && e.target.closest && e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('sbrf-cp')) { refusalCopy(refusalCopyText(it.x), box.querySelector('.sbrf-all')); return; }
+      if (b.classList.contains('sbrf-ok')) { if (box.parentNode) box.parentNode.removeChild(box); if (_rfEl === box) _rfEl = null; refusalPopNext(); }
+    });
+  }
+  // 入口：info＝生成器 / 好友主页交来的 refusal；opts.silent＝只记不弹（纪要）；opts.host＝弹在哪（好友主页开着时弹在主页上，它盖着手机）
+  function showRefusal(info, opts) {
+    opts = opts || {};
+    if (!info || typeof info !== 'object' || !String(info.first || '').trim()) return null;
+    var x = refusalNorm(info);
+    refusalLogAdd(x);
+    refusalLogBtnSync();   // 设置页开着：那一行的条数跟着变
+    try { console.warn('[SB phone] 模型拒绝（' + refusalFeatureCn(x) + '，' + refusalRouteCn(x) + '）：', x.first.slice(0, 300)); } catch (e) {}
+    if (opts.silent) return x;
+    _rfQ.push({ x: x, host: opts.host || null });
+    if (_rfQ.length > 5) _rfQ.splice(0, _rfQ.length - 5);
+    refusalPopNext();
+    return x;
+  }
+  // ⚙ 设置里那一行点开：最近 10 条（新的在前），复制全部 / 清空 / 关闭
+  function refusalLogView() {
+    var old = screenEl.querySelector('.sbrf-logv'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = DOC.createElement('div');
+    box.className = 'sbrf sbrf-logv';
+    var draw = function () {
+      var a = refusalLogRead();
+      var items = a.length ? a.map(function (e, i) {
+        return '<div class="sbrf-item"><div class="sbrf-no">#' + (i + 1) + '</div>' + refusalBodyHtml(refusalNorm(e, true)) + '</div>';
+      }).join('') : '<div class="sbrf-none">还没有记录。模型不肯写的时候，它的原话会记在这里（只存在这台浏览器里）。</div>';
+      box.innerHTML = '<div class="sbrf-card" role="dialog" aria-modal="true" aria-label="模型拒绝记录">' +
+        '<div class="sbrf-ttl">模型拒绝记录（最近 10 条）</div><div class="sbrf-all">' + items + '</div>' +
+        '<div class="sbrf-b"><button type="button" class="sbrf-cpall"' + (a.length ? '' : ' disabled') + '>复制全部</button>' +
+        '<button type="button" class="sbrf-clr"' + (a.length ? '' : ' disabled') + '>清空</button><button type="button" class="sbrf-ok">关闭</button></div>' +
+        '<div class="sbrf-tip">把这段发给作者能帮我们修</div></div>';
+    };
+    draw();
+    screenEl.appendChild(box);
+    box.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var b = e.target && e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.classList.contains('sbrf-cpall')) { refusalCopy(refusalLogCopyAll(), box.querySelector('.sbrf-all')); return; }
+      if (b.classList.contains('sbrf-clr')) { refusalLogClear(); draw(); refusalLogBtnSync(); toast('info', '🧾 拒绝记录清空了'); return; }
+      if (b.classList.contains('sbrf-ok') && box.parentNode) box.parentNode.removeChild(box);
+    });
+  }
+  function refusalLogBtnLabel() { var n = refusalLogRead().length; return '🧾 模型拒绝记录（最近 10 条）' + (n ? '· ' + n + ' 条' : '· 空'); }
+  function refusalLogBtnSync() { try { var b = chatEl.querySelector('#sbnyc-refusal-log'); if (b) b.textContent = refusalLogBtnLabel(); } catch (e) {} }
+  // ══ 🧾 模型拒绝 · 完 ══
+
   function onCallResult(r) {
     r = r || {};
     if (r.op === 'summary') {
+      if (r.refusal) showRefusal(r.refusal, { silent: true });   // 12-02 夜：纪要被拒只记进「最近 10 条」，不弹（挂断以后的事，玩家没在等）
       if (!r.ok || !r.text) return;
       var put = function (n) {
         var cs = (n && n.calls) || [];
@@ -11345,14 +11571,16 @@
       return;
     }
     var c = _call;
-    if (!c || c.id !== r.id) return;   // 挂断以后才回来的结果：丢掉
+    if (!c || c.id !== r.id) { if (r.refusal) showRefusal(r.refusal, { silent: true }); return; }   // 挂断以后才回来的结果：丢掉（是拒绝就只记一笔）
     clearTimeout(c._to);
     c.busy = false;
     if (!r.ok) {
       // 12-02 晚：refused＝模型回的是拒绝（生成器已经当失败了，那段话不上屏、不存档），把生成器给的那句原样告诉玩家
-      if (c.phase === 'ringing') { _call = null; closeCallScreen(c); toast('error', r.refused && r.err ? r.err : '拨打失败：' + (r.err || '对方没有响应') + '，稍后再拨'); return; }
+      // 12-02 夜：refusal＝模型的原话 → 另弹一个小窗给玩家看（不进台词、不存，见「模型拒绝」）
+      if (c.phase === 'ringing') { _call = null; closeCallScreen(c); toast('error', r.refused && r.err ? r.err : '拨打失败：' + (r.err || '对方没有响应') + '，稍后再拨'); if (r.refusal) showRefusal(r.refusal); return; }
       toast('error', r.refused && r.err ? r.err : '对方信号不好，再试一次');
       drawCall();
+      if (r.refusal) showRefusal(r.refusal);
       return;
     }
     var text = String(r.text || '').trim();
@@ -12035,6 +12263,14 @@
       return (panel.classList.contains('open') && chatEl.style.display !== 'none' && currentPage == null && currentChatName) ? currentChatName : null;
     },
     isOpen: function () { return panel.classList.contains('open'); },
+    // 🧾 模型拒绝弹窗（12-02 夜新增，apiVersion 照旧 1，外挂用 typeof 判断；内置好友主页的隐秘档案走这里）：
+    // info 同生成器交的 refusal（feature / route / model / retry / first / after…）；opts.host＝弹在哪个元素里（不给就弹在手机里）；
+    // opts.silent＝只记进「最近 10 条」不弹。只在界面上，不写任何变量
+    showRefusal: function (info, opts) {
+      opts = opts || {};
+      var host = opts.host && opts.host.nodeType === 1 && opts.host.isConnected !== false ? opts.host : null;
+      return !!showRefusal(info, { host: host, silent: !!opts.silent });
+    },
     openChat: function (name) {
       name = String(name || '');
       loadState();
@@ -12387,6 +12623,7 @@
     if (_onTaxReady) { var cb = _onTaxReady; _onTaxReady = null; cb(); }
   });
   SBon('sb_call_result', onCallResult);   // 📞
+  SBon('sd_model_refusal', function (info) { showRefusal(info); });   // 🧾 12-02 夜：翻译最后还是被拒 → 弹出模型的原话（失败提示照旧走 sb_dm_failed）
   SBon('sb_dm_failed', function (msg) {
     setStatus('⚠️ ' + (msg || '私信生成失败'));
     // 生成失败 → 摘掉"正在输入…"气泡（成功时 sb_updated 重渲染会自然带走它）
@@ -15138,6 +15375,34 @@ var SBLAB_CARD = "sd";
     if (/\b429\b|Too Many|rate.?limit/i.test(m)) return false;
     return /\b(400|422)\b|Bad Request|Unprocessable|tool|function.?call|not support|unsupported|unknown (field|parameter)|unrecognized/i.test(m);
   }
+  // SD 内置 12-02 夜（Fan：「只有知道模型怎么拒绝我们才知道怎么修」）：档案最后还是被拒时，把模型的原话弹给玩家看（手机的
+  // SugarOS.showRefusal，同一个弹窗、同一份「最近 10 条」记录）。callDossierModel 每次收场记一笔重发的情况（fpLastRefusal，
+  // 只在内存里），fpRefusalInfo 按交回来的那段字对上它。原话不进档案、不进变量，弹窗只在界面上。重发的行为一点没变。
+  var fpLastRefusal = null;
+  var FP_REFUSAL_CAP = 4000;
+  function fpRefusalInfo(raw, who, pathKey) {
+    var t = String(fpReplyText(raw));
+    var rec = fpLastRefusal && fpLastRefusal.ret === t ? fpLastRefusal : null;
+    var cap = function (s) { return String(s == null ? '' : s).slice(0, FP_REFUSAL_CAP); };
+    var info = { feature: 'dossier', route: 'main', via: (rec && rec.via) || pathKey || '', model: '', who: who || '',
+      retry: rec ? { tried: true, tools: !!rec.tools, pre: rec.pre, preKinds: '档案破限', note: false, outcome: rec.outcome, err: rec.err || '' } : { tried: false },
+      first: cap(rec ? rec.first : t), after: '', ts: Date.now() };
+    if (rec && rec.after && String(rec.after).trim()) {
+      if (String(rec.after).trim() === String(rec.first).trim()) info.same = true;
+      else info.after = cap(rec.after);
+    }
+    return info;
+  }
+  // 解析不出档案、而且交回来的是拒绝：弹窗。好友主页开着就弹在主页上面（它盖着手机），关了就弹在手机里
+  function fpShowRefusal(raw, who) {
+    if (!fpLooksRefused(fpReplyText(raw))) return null;
+    var info = fpRefusalInfo(raw, who);
+    try {
+      var api = HOST.SugarOS;
+      if (api && typeof api.showRefusal === 'function') api.showRefusal(info, { host: open && root && !root.hidden ? root : null });
+    } catch (_) {}
+    return info;
+  }
 
   async function callDossierModel(prompt) {
     var viaPreset = typeof generate === 'function';
@@ -15186,11 +15451,18 @@ var SBLAB_CARD = "sd";
     // SD 内置：不再 120 秒后自动 stopGenerationById——慢一点的模型（或带思考的）写到一半被掐，JSON 就断了，
     // 等于给输出加了长度上限。关脚本时 destroy 里照样会停掉这一次生成。
     try {
+      fpLastRefusal = null;
       var skipped = !!fpPreSkip[pathKey];   // 12-02 晚：这条路已经改成先不带 DOSSIER_FICTION
       var raw = await ask(prompt, null, skipped);
       if (destroyed || !fpLooksRefused(fpReplyText(raw))) return raw;
       var useTools = !fpNoTools;
-      try { console.warn('[SD 好友主页] 模型把隐秘档案推掉了，' + (skipped ? '带回前言' : '去掉前言（DOSSIER_FICTION）') + (useTools ? '、改用工具交稿' : '') + '再发一次：', String(fpReplyText(raw)).slice(0, 200)); } catch (_) {}
+      var firstText = String(fpReplyText(raw));
+      // 12-02 夜：每个收场记一笔给弹窗用（见 fpRefusalInfo）；ret＝交回去的那段字
+      var noteRef = function (outcome, after, err, ret) {
+        fpLastRefusal = { first: firstText, after: after == null ? '' : String(after), outcome: outcome, err: err ? String(err).slice(0, 160) : '',
+          tools: useTools, pre: skipped ? 'restored' : 'stripped', via: pathKey, ret: String(ret) };
+      };
+      try { console.warn('[SD 好友主页] 模型把隐秘档案推掉了，' + (skipped ? '带回前言' : '去掉前言（DOSSIER_FICTION）') + (useTools ? '、改用工具交稿' : '') + '再发一次：', firstText.slice(0, 200)); } catch (_) {}
       if (skipped) {   // 先不带也被拒：记录作废，以后照常带
         delete fpPreSkip[pathKey];
         try { console.warn('[SD 好友主页] 不带前言也被拒了（' + pathKey + '），以后照常带前言'); } catch (_) {}
@@ -15205,6 +15477,7 @@ var SBLAB_CARD = "sd";
           if (!String(t2).trim() || fpLooksRefused(t2)) {
             try { console.warn('[SD 好友主页] 重发' + (String(t2).trim() ? '还是被拒' : '回了空白') + '（' + via + '），交回第一次的原话'); } catch (_) {}
             if (!skipped && String(t2).trim()) { try { console.warn('[SD 好友主页] 去掉前言也被拒（' + pathKey + '），下次照常带前言'); } catch (_) {} }
+            noteRef(String(t2).trim() ? 'refused' : 'empty', String(t2).trim() ? t2 : '', '', firstText);
             return raw;
           }
           try { console.info('[SD 好友主页] 被拒后重发拿到内容（' + via + '，' + String(t2).length + ' 字）'); } catch (_) {}
@@ -15212,6 +15485,7 @@ var SBLAB_CARD = "sd";
             fpPreSkip[pathKey] = true;
             try { console.info('[SD 好友主页] 去掉前言就写出来了（' + pathKey + '），本页面里以后先不带前言'); } catch (_) {}
           }
+          noteRef('content', t2, '', t2);
           return t2;
         } catch (e2) {
           if (useTools && k === 0 && fpToolsRejected(e2)) {
@@ -15220,9 +15494,11 @@ var SBLAB_CARD = "sd";
             continue;
           }
           try { console.warn('[SD 好友主页] 被拒后重发失败，交回第一次的原话', e2); } catch (_) {}
+          noteRef('error', '', (e2 && e2.message) || e2, firstText);
           return raw;
         }
       }
+      noteRef('error', '', '', firstText);
       return raw;
     } finally {
       dossierGenerationId = '';
@@ -15284,7 +15560,10 @@ var SBLAB_CARD = "sd";
         parsed = parseDossierJson(raw);
       } catch (parseError) {
         salvaged = salvageDossierJson(raw);   // 写到一半被截：写完的那几格照样存
-        if (!salvaged) throw new Error(dossierReplyHint(raw) + '。什么都没改，可以再点一次「更新」');
+        if (!salvaged) {
+          fpShowRefusal(raw, contact.name);   // 12-02 夜：是拒绝就把模型的原话弹出来（只在界面上）；下面那句失败提示照旧
+          throw new Error(dossierReplyHint(raw) + '。什么都没改，可以再点一次「更新」');
+        }
         parsed = salvaged.obj;
       }
       var next = normalizeGeneratedDossier(parsed, existing, forcedRank, plot);
