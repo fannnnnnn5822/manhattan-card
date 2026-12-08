@@ -6447,6 +6447,119 @@ async function handleVesperDraft(p) {
   } finally { _vesperBusy = false; }
 }
 eventOn('sd_request_vesper_draft', handleVesperDraft);
+// ══════════════════════════════════════════════════════════════════════
+// 📱 查岗（2026-12-08）：翻通讯录里一个人的手机，一次调用把整部手机写完
+// ══════════════════════════════════════════════════════════════════════
+// 面板发 sb_request_peek {nonce, name, app, way, strict} → 这里拼提示词、调一次模型 → 回 sb_peek_result {nonce, name, ok:true, text}
+//   或 {nonce, name, ok:false, kind, msg}，kind：busy（上一部还没翻完）/ nocontact / nodata / empty（回来是空的）/ refused（模型拒写）/ error。
+//   分栏、剪、存（sb.peek）都在面板；app 叫什么也在面板定（PK_APP），请求里带过来。
+// 人设和通话同一个来源（callProfile：声音卡、世界书档案、旧识档案、手机里的简介、交友 app 的底牌）；再带 TA 和 User 的私信、最近正文、此刻的剧情时间。
+// 翻过不写进正文：这里不注入、不往私信和楼层里落、不告诉任何人。
+// 两种写法轮着用（面板定 way）：1＝一部活人日常用机；3＝只在确定没人看时才露出来的那一面。提示词用引导写法，不列禁令。
+var PEEK_WORLD = '2026 年的 S 市，sugar 圈。User 是个金主（sugar daddy），通讯录里多半是 sugar baby，也有同行、介绍人和管家；钱按人民币算，体面是每个人身上最贵的那件衣服。';
+var PEEK_LANG = '';     // 写什么语言（纽约那张：中文写、人名店名品牌照原样）；空＝不交代
+var PEEK_U = '他';           // User 的代词
+var PEEK_DM_N = 30;             // 带多少条 TA 和 User 的私信
+var _peekBusy = false;
+function peekUserName(sb) {
+  var u = {}; try { u = userIdentity() || {}; } catch (e) {}
+  var p = (sb && sb.profile) || {};
+  return String(u.name || p.name_cn || p.name_en || p.name || '').trim();
+}
+function peekSys(nm) {
+  return [
+    '你在替一部手机写内容。' + PEEK_WORLD,
+    'User 是这张卡的玩家。' + nm + '的手机此刻在 User 手里，' + nm + '不知道；手机里的一切都是' + nm + '平时自己留下的样子。',
+    '这部手机只给 User 一个人看：不会写进剧情，也没有别人知道' + PEEK_U + '翻过。',
+    '',
+    '怎么写：',
+    '· 每一条都具体：几点、多少钱、哪家店、谁、原话怎么说。转账、账单、订位、礼物、谁替谁买单，这个圈子的人手机里到处都是。',
+    '· 聊天列表里 TA 对每个人的口气都不一样：家里人、工作上的人、圈子里别的金主和 sugar baby、朋友、跑腿办事的人，还有 User。',
+    '· 无聊的琐事和最不想被人看见的东西挨着放，才像一部真手机。',
+    '· 提到 User 的地方，用' + nm + '平时对' + PEEK_U + '的叫法：备注名、昵称或者名字；「User」只是这份说明里的代称。',
+    '· 私密记录那一栏放 TA 最私人的东西：私密相册、加密备忘录、最近删除、深夜搜过又删掉的。成年人的欲望和不体面照' + nm + '自己的口味写，写得具体。',
+    PEEK_LANG ? '· ' + PEEK_LANG : ''
+  ].filter(function (x, i, a) { return x !== '' || (i > 0 && a[i - 1] !== ''); }).join('\n').trim();
+}
+function peekInstr(nm, way, strict) {
+  var L = ['写出' + nm + '此刻手机里的内容：', ''];
+  if (way === 3) {
+    L.push('一个人只有在确定没人看自己手机的时候，才会露出最不设防的样子。现在 User 拿到了' + nm + '这部从没打算给别人看的手机。');
+    L.push('剥掉 TA 在人前那层体面，TA 在自己的手机里是怎么过日子的？钱花在谁身上、怎么花、怎么记？TA 对别人有多敷衍或算计，唯独在哪个角落留了 User 的痕迹？' +
+      'TA 会为什么小事焦虑去问搜索引擎？会因为什么冲动在深夜点开私密相册，或者翻出旧照片？哪些东西很琐碎、很奇怪，却恰恰只有' + nm + '才会留在手机里？');
+    L.push('写作要求：贴合' + nm + '的性格、身份和此刻跟 User 走到的那一步，自然真实，像 TA 本人。');
+  } else {
+    L.push(nm + '的手机现在落在了 User 手里，屏幕刚解锁。');
+    L.push('这部手机平时被' + nm + '拿来干什么？除了 User 之外，' + nm + '的工作、钱、应酬、烦心事和消遣在手机里留下了什么无聊却很像 TA 的痕迹？' +
+      '在 TA 的聊天列表、备忘录、浏览记录、购物车、相册和私密记录里，有哪些是 TA 随手记下、自己都快忘了的琐事？' +
+      '有哪些和 User 有关、但 TA 当面说不出口？又有哪些是 TA 最不想让人看见的念头，或者删了又没删干净的东西？' +
+      '哪些东西很琐碎、很奇怪，却恰恰只有' + nm + '才会留在手机里？');
+    L.push('写作要求：贴合' + nm + '的身份、消费习惯、性格和当前剧情时间线，写出一部活人日常用机的质感。');
+  }
+  L.push('', '输出格式：');
+  L.push('按 `## 栏目名` 分栏（聊天 / 浏览记录 / 购物车 / 备忘录 / 相册 / 私密记录）。');
+  L.push('每条占两行，第一行是时间与标题，第二行是内容：');
+  L.push('`[时间] 标题`');
+  L.push('`内容`');
+  L.push('聊天那一栏：标题写对方在 TA 手机里的备注名，内容是最近几句来回，每句写成「说话的人：话」，句子之间用 / 隔开。');
+  L.push('只写这部手机里的内容。');
+  if (strict) L.push('', '上一次没认出分栏。这一次照上面的格式写：每一栏以「## 栏目名」开头，每条第一行是「[时间] 标题」，第二行是内容。');
+  return L.join('\n');
+}
+async function handlePeek(p) {
+  var nonce = p && p.nonce, name = String((p && p.name) || '').trim();
+  function done(o) { try { eventEmit('sb_peek_result', Object.assign({ nonce: nonce, name: name }, o)); } catch (e) {} }
+  function fail(kind, msg) { done({ ok: false, kind: kind, msg: msg || '' }); }
+  if (!nonce) return;
+  if (_peekBusy) { fail('busy'); return; }
+  _peekBusy = true;
+  var g0 = swDeepEpoch();
+  try {
+    var vars = getVariables({ type: 'chat' }), sb = vars && vars.sb;
+    if (!sb) { fail('nodata'); return; }
+    var npc = sb.npcs && sb.npcs[name];
+    if (!npc || npc.isGroup) { fail('nocontact'); return; }
+    var way = +(p && p.way) === 3 ? 3 : 1, strict = !!(p && p.strict);
+    var prof = await callProfile(sb, name, npc);
+    var plot = await recentPlot();
+    var dms = callDmLines(npc, PEEK_DM_N);
+    var day = (sb.game && sb.game.day) || 1;
+    var ctx = [
+      '【' + name + ' 是谁】\n' + (prof || '（手机里只有这个名字。TA 是谁，照 TA 和 User 的私信、正文里的样子来。）'),
+      '【User 是谁】\n' + callUserBlock(sb),
+      '【' + name + ' 和 User 的私信】（越往后越新）\n' + (dms || '（还没有私信往来）'),
+      plot ? '【最近的正文剧情】（越往后越新）\n' + plot : '',
+      '【现在】' + gameDayToMD(day, sb) + ' ' + gameDayToWeekday(day, sb) + ' ' + nowTime()
+    ].filter(Boolean).join('\n\n');
+    var ordered = [{ role: 'system', content: peekSys(name) }, { role: 'system', content: ctx }];
+    var instr = peekInstr(name, way, strict);
+    try { eventEmit('sb_status', '📱 正在翻 ' + name + ' 的手机…'); } catch (e) {}
+    var raw = null, cfg = getApiCfg();
+    if (cfg) {
+      try { raw = await callIndependent(cfg, ordered, instr); }   // 不传 max_tokens
+      catch (e) { notifyFail('独立API失败(' + ((e && e.message) || e) + ')，回退主API'); raw = null; }
+    }
+    if (raw == null) {
+      await waitForSlot();
+      raw = await phoneGenRaw({ user_input: instr, should_silence: true, max_chat_history: 0, ordered_prompts: ordered });
+    }
+    if (g0 !== swDeepEpoch()) { console.log('[SD-S v4] peek: 翻的时候换了聊天，这一部不交回去'); return; }
+    var text = String(typeof raw === 'string' ? raw : (raw && raw.content) || '');
+    var bare = stripThink(text).trim();
+    if (!bare) { console.warn('[SD-S v4] peek: empty output', raw); fail('empty'); return; }
+    if (vesperLooksRefused(bare)) { console.warn('[SD-S v4] peek refused:', bare); fail('refused', bare.slice(0, 80)); return; }
+    var un = peekUserName(sb);
+    if (un) text = text.replace(/\bUser\b/g, un);   // 模型照抄了说明里的代称：换成 TA 认识的那个名字
+    done({ ok: true, text: text });
+    console.log('[SD-S v4] peek ok: ' + name + ' (' + text.length + ' chars, way ' + way + (strict ? ', strict' : '') + ')');
+  } catch (e) {
+    var em = String((e && e.message) || e);
+    console.warn('[SD-S v4] peek failed', e);
+    fail('error', em);
+  } finally { _peekBusy = false; }
+}
+eventOn('sb_request_peek', handlePeek);
+
 
 eventOn('sb_request_import', handleImport);
 eventOn('sd_request_import_entry', handleImportEntry);   // ✦ 暮星：注入正文 / 收下名片 → 只写世界书条目，不调模型
