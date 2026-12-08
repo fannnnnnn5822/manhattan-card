@@ -107,6 +107,13 @@
   // 和香槟金+深色的面板打架。这里自己手画一套 24×24 的线条图标，只用 currentColor，
   // 颜色/透明度全交给 CSS（.sb-ik）——按钮再也不会自己带颜色进来。
   var SB_ICONS = {
+    // 📱 查岗（PK_APP）：一部手机，屏幕中间一只眼睛；下面几个是 TA 手机里各栏的小图标（锁、网页、购物袋、相机、一个点）
+    pkPhone: '<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><line x1="10.6" y1="5.2" x2="13.4" y2="5.2"/><path d="M8.6 12.6c1-1.7 2.1-2.5 3.4-2.5s2.4.8 3.4 2.5c-1 1.7-2.1 2.5-3.4 2.5s-2.4-.8-3.4-2.5z"/><circle cx="12" cy="12.6" r="1"/>',
+    pkLock: '<rect x="5.5" y="10.5" width="13" height="10" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    pkGlobe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-2.8 2.9-2.8 14.1 0 17M12 3.5c2.8 2.9 2.8 14.1 0 17"/>',
+    pkBag: '<path d="M5 8h14l-1 12.5H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    pkCam: '<path d="M4 8h3.2l1.6-2h6.4l1.6 2H20v11H4z"/><circle cx="12" cy="13.2" r="3.4"/>',
+    pkDot: '<circle cx="12" cy="12" r="2.6"/>',
     refresh: '<path d="M3.5 12a8.5 8.5 0 0 1 14.5-6"/><polyline points="18 2.5 18 6 14.5 6"/><path d="M20.5 12a8.5 8.5 0 0 1-14.5 6"/><polyline points="6 21.5 6 18 9.5 18"/>',
     bell: '<path d="M18 8.5a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 14.5 18 8.5"/><path d="M13.7 19.4a2 2 0 0 1-3.4 0"/>',
     bellOff: '<path d="M8.6 4.3A6 6 0 0 1 18 8.5c0 2.3.4 3.9.9 5"/><path d="M15.5 16H3.5S6 14.5 6 8.5c0-.6.1-1.2.2-1.7"/><path d="M13.7 19.4a2 2 0 0 1-3.4 0"/><line x1="3.2" y1="3.2" x2="20.8" y2="20.8"/>',
@@ -6308,6 +6315,109 @@
     '#sbnyc-panel .sb-vs button.vs-unblk[disabled]{opacity:.55;cursor:default;}',
     '#sbnyc-panel .sb-vs-set .sb-vs-quit{display:block;margin-top:8px;padding-top:7px;border-top:.5px dashed var(--line);}',
     '#sbnyc-panel .sb-vs-set .sb-vs-quit button{background:none;border:none;box-shadow:none;padding:2px 0;margin:0;color:var(--red);-webkit-text-fill-color:var(--red);font-size:12px;cursor:pointer;font-family:var(--font-sans);text-decoration:underline;text-underline-offset:3px;}',
+    // ── 📱 查岗（PK_APP，2026-12-08）：页底、名单、TA 的手机都跟着面板的纸色变量走（白天奶油纸、夜里墨色，金色点缀）；
+    //    锁屏是 TA 那部手机本身，白天夜里一个样：墨色玻璃 + 一点 TA 的色相 + 金色的锁 ──
+    '#sbnyc-panel .sb-abtn.pk-entry{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;padding-left:4px;padding-right:4px;}',
+    '#sbnyc-panel .pk-hd .sb-ch-name small{text-transform:none;letter-spacing:1px;}',
+    '#sbnyc-panel .pk-page{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;background:linear-gradient(180deg,var(--paper-2),var(--paper));-webkit-overflow-scrolling:touch;scrollbar-width:thin;}',
+    '#sbnyc-panel .pk-page.v{display:flex;flex-direction:column;}',
+    '#sbnyc-panel button.pk-btn{-webkit-appearance:none;appearance:none;margin:0;outline:none;border:1px solid var(--gold);background:var(--gold);color:#fff;border-radius:999px;padding:9px 22px;font-family:var(--font-cn);font-size:13px;letter-spacing:2px;cursor:pointer;box-shadow:none;white-space:nowrap;}',
+    '#sbnyc-panel button.pk-btn.ghost{background:transparent;color:var(--ink-sub);border-color:var(--line);}',
+    '#sbnyc-panel button.pk-btn:active{transform:scale(.97);}',
+    // 首页：一句话说这是什么 + 名单
+    '#sbnyc-panel .pk-intro{position:relative;margin:14px 14px 4px;padding:14px 48px 15px 16px;border-radius:18px;background:linear-gradient(135deg,var(--paper-2),var(--paper-3));border:.5px solid var(--gold);}',
+    '#sbnyc-panel .pk-intro .sb-ico{position:absolute;right:14px;top:14px;color:var(--gold);opacity:.7;}',
+    '#sbnyc-panel .pk-intro b{display:block;font-family:var(--font-cn);font-size:15px;font-weight:600;color:var(--ink);letter-spacing:1px;}',
+    '#sbnyc-panel .pk-intro p{margin-top:6px;font-family:var(--font-cn);font-size:12.5px;line-height:1.75;color:var(--ink-sub);}',
+    '#sbnyc-panel .pk-none{margin:4px 16px 14px;font-family:var(--font-cn);font-size:12.5px;line-height:1.7;color:var(--ink-sub);}',
+    '#sbnyc-panel .pk-list{margin:0 8px 16px;}',
+    '#sbnyc-panel button.pk-who{-webkit-appearance:none;appearance:none;margin:0;outline:none;display:flex;width:100%;align-items:center;gap:10px;padding:9px;border:none;border-radius:14px;background:transparent;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;box-shadow:none;}',
+    '#sbnyc-panel button.pk-who:hover{background:var(--paper-2);}',
+    '#sbnyc-panel .pk-wi{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}',
+    '#sbnyc-panel .pk-wi b{font-family:var(--font-cn);font-weight:500;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '#sbnyc-panel .pk-wi small{font-size:11px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+    '#sbnyc-panel .pk-wi small.has{color:var(--gold);}',
+    '#sbnyc-panel .pk-wi small.bad{color:var(--red);}',
+    '#sbnyc-panel .pk-who i{flex:none;font-style:normal;color:var(--ink-faint);font-size:17px;}',
+    '#sbnyc-panel .pk-who.se .sb-ava{background:var(--ink);color:var(--gold);border-color:var(--gold);}',
+    '#sbnyc-panel .pk-who.se .pk-wi b{color:var(--gold);letter-spacing:.5px;}',
+    // 锁屏
+    '#sbnyc-panel .pk-lock{flex:1 0 auto;min-height:380px;margin:12px;border-radius:26px;padding:28px 18px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#ece7db;position:relative;overflow:hidden;',
+    '  background:radial-gradient(120% 55% at 85% 0%,hsla(var(--pk-h),42%,56%,.32),hsla(var(--pk-h),42%,56%,0) 70%),radial-gradient(95% 42% at 0% 100%,rgba(203,168,106,.22),rgba(203,168,106,0) 70%),linear-gradient(180deg,#22252d 0%,#17191f 58%,#101116 100%);',
+    '  box-shadow:0 14px 34px rgba(20,24,36,.28),inset 0 0 0 .5px rgba(212,184,138,.35);}',
+    '#sbnyc-panel .pk-lko{display:flex;align-items:center;gap:6px;font-family:var(--font-cn);font-size:12px;letter-spacing:2px;color:rgba(236,231,219,.75);}',
+    '#sbnyc-panel .pk-lko .sb-ico{color:#cba86a;}',
+    '#sbnyc-panel .pk-lkt{margin-top:24px;font:300 62px/1 var(--font-en);letter-spacing:1px;color:#f4efe4;font-variant-numeric:tabular-nums;}',
+    '#sbnyc-panel .pk-lkd{margin-top:9px;font-family:var(--font-cn);font-size:12.5px;letter-spacing:2px;color:rgba(236,231,219,.7);}',
+    '#sbnyc-panel .pk-lkm{margin-top:auto;width:100%;max-width:290px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 14px;border-radius:18px;background:rgba(255,255,255,.07);border:.5px solid rgba(212,184,138,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:var(--font-cn);font-size:13px;line-height:1.65;color:#ece7db;}',
+    '#sbnyc-panel .pk-lkm small{font-size:11px;color:rgba(236,231,219,.55);}',
+    '#sbnyc-panel .pk-lkm.bad span{color:#f2c9c4;}',
+    '#sbnyc-panel .pk-lkm button.pk-btn{border-color:#cba86a;background:#cba86a;color:#17191f;}',
+    '#sbnyc-panel .pk-lkm button.pk-btn.ghost{background:transparent;color:#ece7db;border-color:rgba(236,231,219,.32);}',
+    '#sbnyc-panel .pk-breath{display:block;width:10px;height:10px;border-radius:50%;background:#cba86a;box-shadow:0 0 12px rgba(203,168,106,.7);animation:pkBreath 1.8s ease-in-out infinite;}',
+    '@keyframes pkBreath{0%,100%{opacity:.35;transform:scale(.8);}50%{opacity:1;transform:scale(1.1);}}',
+    // TA 的手机：名字 + 翻开的日子、一排栏目、栏目里的条
+    '#sbnyc-panel .pk-ph{flex:1 0 auto;padding:4px 12px 16px;}',
+    '#sbnyc-panel .pk-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:12px 4px 4px;}',
+    '#sbnyc-panel .pk-own{font-family:var(--font-cn);font-size:17px;font-weight:600;color:var(--ink);letter-spacing:1px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+    '#sbnyc-panel .pk-own span{font-weight:400;font-size:14px;color:var(--ink-sub);}',
+    '#sbnyc-panel .pk-top small{flex:none;font-family:var(--font-cn);font-size:11px;letter-spacing:1px;color:var(--gold);}',
+    '#sbnyc-panel .pk-tabs{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;margin:0 -12px 8px;padding:8px 12px;background:var(--paper);border-bottom:.5px solid var(--line);scrollbar-width:none;}',
+    '#sbnyc-panel .pk-tabs::-webkit-scrollbar{display:none;}',
+    '#sbnyc-panel button.pk-tab{-webkit-appearance:none;appearance:none;margin:0;outline:none;flex:none;display:inline-flex;align-items:center;gap:4px;border:.5px solid var(--line);background:var(--paper-2);color:var(--ink-sub);border-radius:999px;padding:5px 12px;font-family:var(--font-cn);font-size:12px;cursor:pointer;white-space:nowrap;box-shadow:none;}',
+    '#sbnyc-panel button.pk-tab.on{background:var(--ink);color:var(--paper-2);border-color:var(--ink);}',
+    '#sbnyc-panel button.pk-tab em{font-style:normal;font-family:var(--font-en);font-size:10px;opacity:.6;}',
+    '#sbnyc-panel button.pk-tab.on em{color:var(--gold-soft);opacity:1;}',
+    '#sbnyc-panel button.pk-tab .sb-ico{color:var(--gold);}',
+    // 一行一行（聊天 / 浏览记录 / 购物车 / 认不出的栏）
+    '#sbnyc-panel .pk-row{display:flex;gap:10px;align-items:flex-start;padding:11px 2px;border-bottom:.5px dashed var(--line);}',
+    '#sbnyc-panel .pk-row:last-child{border-bottom:none;}',
+    '#sbnyc-panel .pk-ca{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-cn);font-size:15px;color:var(--gold);background:linear-gradient(135deg,var(--paper-3),var(--paper-2));border:.5px solid var(--gold);}',
+    '#sbnyc-panel .pk-gl{flex:none;width:30px;height:30px;margin-top:1px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--paper-3);color:var(--gold);}',
+    '#sbnyc-panel .pk-ri{flex:1;min-width:0;}',
+    '#sbnyc-panel .pk-rh{display:flex;align-items:baseline;gap:8px;}',
+    '#sbnyc-panel .pk-rh b{flex:1;min-width:0;font-family:var(--font-cn);font-size:13.5px;font-weight:600;line-height:1.5;color:var(--ink);overflow-wrap:anywhere;}',
+    '#sbnyc-panel .pk-t{flex:none;max-width:42%;text-align:right;font-family:var(--font-en);font-size:10.5px;line-height:1.5;color:var(--gold);letter-spacing:.3px;overflow-wrap:anywhere;}',
+    '#sbnyc-panel .pk-rb{margin-top:4px;font-family:var(--font-cn);font-size:12.5px;line-height:1.75;color:var(--ink-sub);white-space:pre-wrap;overflow-wrap:anywhere;}',
+    '#sbnyc-panel .pk-bbs{display:flex;flex-direction:column;gap:6px;margin-top:8px;}',
+    '#sbnyc-panel .pk-bb{align-self:flex-start;max-width:88%;display:flex;flex-direction:column;gap:2px;}',
+    '#sbnyc-panel .pk-bb i{font-style:normal;font-size:10.5px;color:var(--ink-faint);padding-left:4px;}',
+    '#sbnyc-panel .pk-bb span{display:block;padding:7px 11px;border-radius:4px 14px 14px 14px;background:var(--paper-3);color:var(--ink);font-family:var(--font-cn);font-size:12.5px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;}',
+    '#sbnyc-panel .pk-bb.me{align-self:flex-end;}',
+    '#sbnyc-panel .pk-bb.me span{border-radius:14px 4px 14px 14px;background:rgba(184,153,104,.2);box-shadow:inset 0 0 0 .5px rgba(184,153,104,.5);}',
+    '#sbnyc-panel .pk-bn{align-self:center;font-size:10.5px;color:var(--ink-faint);padding:1px 8px;text-align:center;}',
+    // 备忘录：一张便签纸（夜里换成墨色纸）
+    '#sbnyc-panel .pk-paper{margin:4px 2px 12px;padding:12px 14px 13px;border-radius:4px 4px 14px 4px;background:linear-gradient(180deg,#fbf6e8,#f2e9d4);box-shadow:0 3px 10px rgba(20,24,36,.12),inset 0 0 0 .5px rgba(184,153,104,.45);}',
+    '#sbnyc-panel .pk-paper .pk-rh b{color:#25241f;}',
+    '#sbnyc-panel .pk-paper .pk-t{color:#9a7a45;}',
+    '#sbnyc-panel .pk-paper .pk-rb{color:#3d3a33;line-height:21px;background-image:repeating-linear-gradient(transparent 0 20px,rgba(154,122,69,.2) 20px 21px);}',
+    '#sbnyc-panel.night .pk-paper{background:linear-gradient(180deg,#2a2c33,#23252b);box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 0 0 .5px rgba(212,184,138,.25);}',
+    '#sbnyc-panel.night .pk-paper .pk-rh b{color:var(--ink);}',
+    '#sbnyc-panel.night .pk-paper .pk-t{color:var(--gold);}',
+    '#sbnyc-panel.night .pk-paper .pk-rb{color:var(--ink-sub);background-image:repeating-linear-gradient(transparent 0 20px,rgba(212,184,138,.13) 20px 21px);}',
+    // 相册：一格一格（颜色按 TA 的色相错开一点）
+    '#sbnyc-panel .pk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;padding:4px 0;}',
+    '#sbnyc-panel .pk-tile{min-width:0;}',
+    '#sbnyc-panel .pk-shot{position:relative;aspect-ratio:1/1;border-radius:12px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.72);',
+    '  background:linear-gradient(150deg,hsl(calc(var(--pk-h) + var(--pk-o,0) * 1deg),30%,64%),hsl(calc(var(--pk-h) + var(--pk-o,0) * 1deg),26%,30%));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2);}',
+    '#sbnyc-panel .pk-shot .pk-t{position:absolute;left:8px;right:8px;bottom:6px;max-width:none;text-align:left;font-size:10px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);}',
+    '#sbnyc-panel .pk-cap{padding:6px 2px 0;}',
+    '#sbnyc-panel .pk-cap b{display:block;font-family:var(--font-cn);font-size:12px;font-weight:600;line-height:1.5;color:var(--ink);overflow-wrap:anywhere;}',
+    '#sbnyc-panel .pk-cap p{margin-top:3px;font-family:var(--font-cn);font-size:11.5px;line-height:1.65;color:var(--ink-sub);white-space:pre-wrap;overflow-wrap:anywhere;}',
+    // 私密记录：暗一点的卡 + 磨砂
+    '#sbnyc-panel .pk-dim{margin:0 0 9px;padding:12px 13px;border-radius:12px;background:var(--paper-3);box-shadow:inset 0 0 0 .5px rgba(184,153,104,.35);}',
+    '#sbnyc-panel .pk-veil{position:relative;min-height:240px;border-radius:14px;overflow:hidden;}',
+    '#sbnyc-panel .pk-under{filter:blur(7px);opacity:.55;max-height:420px;overflow:hidden;pointer-events:none;-webkit-user-select:none;user-select:none;}',
+    '#sbnyc-panel .pk-frost{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;border-radius:14px;',
+    '  background:linear-gradient(180deg,rgba(251,249,244,.5),rgba(236,232,221,.78));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 .5px var(--gold);}',
+    '#sbnyc-panel.night .pk-frost{background:linear-gradient(180deg,rgba(30,33,42,.5),rgba(22,24,30,.82));}',
+    '#sbnyc-panel .pk-frost .sb-ico{color:var(--gold);}',
+    '#sbnyc-panel .pk-frost p{font-family:var(--font-cn);font-size:12.5px;color:var(--ink-sub);}',
+    '#sbnyc-panel .pk-frost button.pk-btn{padding:8px 30px;}',
+    // 底下两个按钮
+    '#sbnyc-panel .pk-foot{display:flex;gap:8px;justify-content:center;margin:18px 0 2px;padding-top:14px;border-top:.5px solid var(--line);}',
+    '#sbnyc-panel .pk-foot button.pk-btn{flex:1;max-width:150px;padding:10px 8px;}',
+    '@media (prefers-reduced-motion: reduce){#sbnyc-panel .pk-breath{animation:none;}}',
     // ── 🃏 交友 app（SW_APP，2026-11-28）：满幅卡片叠、底部暗渐变上压名字年龄、标签胶囊、拖动转角 + LIKE/NOPE 印章、圆形操作键、配上了那层、空牌堆雷达 ──
     // 卡片本身是「照片」，白天夜里一个样；页底、按键、点开后的主页跟着面板的纸色变量走
     '#sbnyc-panel .sw-page{--sw-like:#2fa97b;--sw-nope:#df5670;--sw-super:#3a8bdb;--sw-undo:#cf9c3a;flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:linear-gradient(180deg,var(--paper-2),var(--paper));}',
@@ -6717,10 +6827,15 @@
     function swBtn(st) { return '<button class="sb-abtn sw-entry" data-act="swipe"' + (st ? ' style="' + st + '"' : '') + ' title="' + esc(SW_APP) + ' · 附近的人">' + sbIcon('swipe', 14) + ' ' + esc(SW_APP) + (_sw && _sw.fresh ? '<i class="vs-dot"></i>' : '') + '</button>'; }
     // ✦ 暮星：设置里开关关着就整个不画（2026-11-28；原来是常驻灰着＝刀16）；开着时排在交友 app 后面
     var vsBtn = vesperOn() ? '<button class="sb-abtn" data-act="vesper" style="' + q4 + '" title="Club Vesper · 暮星俱乐部">' + sbIcon('star', 14) + ' 暮星' + (vesperUnread() > 0 ? '<i class="vs-dot"></i>' : '') + '</button>' : '';
-    var row3 = (hasToy ? swBtn(swLong ? 'flex:0 0 calc((100% - 6px) / 2);' : q4) : '') + vsBtn;
+    // 📱 查岗（PK_APP）坐第三排：遥控在时挪下来的交友 app 后面、暮星前面。名字长占两格；三个加起来超过四格时暮星另起一排
+    var pkLong = String(PK_APP).length > 4;
+    var pkBtn = '<button class="sb-abtn pk-entry" data-act="peek" style="' + (pkLong ? 'flex:0 0 calc((100% - 6px) / 2);' : q4) + '" title="' + esc(PK_APP) + ' · 翻一个人的手机">' + sbIcon('pkPhone', 14) + ' ' + esc(PK_APP) + '</button>';
+    var row3u = (hasToy ? (swLong ? 2 : 1) : 0) + (pkLong ? 2 : 1) + (vsBtn ? 1 : 0);
+    var row3 = (hasToy ? swBtn(swLong ? 'flex:0 0 calc((100% - 6px) / 2);' : q4) : '') + pkBtn + (row3u <= 4 ? vsBtn : '');
+    var row4 = row3u > 4 ? vsBtn : '';
     return '<div class="sb-actions"><button class="sb-abtn" data-act="refresh">' + sbIcon('refresh', 14) + ' 刷新</button><button class="sb-abtn" data-act="forum">🌐 论坛</button><button class="sb-abtn" data-act="elite">✦ Elite</button><button class="sb-abtn" data-act="closet">👗 衣橱</button></div>' +
       '<div class="sb-actions"><button class="sb-abtn" data-act="calendar">📅 日历</button><button class="sb-abtn" data-act="trans">💳 流水</button><button class="sb-abtn" data-act="music">🎵 音乐</button>' + (hasToy ? '<button class="sb-abtn' + (TK.live ? ' tk-on' : '') + '" data-act="remote">' + sbIcon('toy', 14) + ' 遥控</button>' : swBtn(swLong ? 'flex:2.2 1 0;' : '')) + '</div>' +
-      (row3 ? '<div class="sb-actions">' + row3 + '</div>' : '');
+      (row3 ? '<div class="sb-actions">' + row3 + '</div>' : '') + (row4 ? '<div class="sb-actions">' + row4 + '</div>' : '');
   }
   function renderDMList(npcs) {
     var entries = []; for (var n in npcs) { if (!npcs.hasOwnProperty(n)) continue; var npc = npcs[n]; if (!npc.unlocked && !npc.persistent && (npc.unread || 0) <= 0 && !npc.engaged) continue; if (npc.muted && !(npc.dm_history && npc.dm_history.length) && (npc.unread || 0) <= 0 && !npc.engaged) continue; entries.push(npc); }
@@ -6863,6 +6978,7 @@
       else if (a === 'vesper') { if (vesperOn()) openVesper(); else toast('info', '门锁着。去设置最底下把开关拨开。'); }   // 刀16：关着只提示，不发任何请求   // ✦ 编辑到一半离开（或起草在页外回来）的，回来接着编
       else if (a === 'music') openMusic();
       else if (a === 'swipe') openSwipe();
+      else if (a === 'peek') openPeek();   // 📱 查岗
     }); })(btns[j]); }
     // 行程 todolist：⭕/✅打勾切换、点文字编辑、✕直接删（都不弹确认，误删了让TA重加——手机上确认框比误删烦）
     var chks = root.querySelectorAll('.sb-schk');
@@ -7224,7 +7340,8 @@
     else if (currentPage === 'calendar') openCalendar();
     else if (currentPage === 'transactions') openTransactions();
     else if (currentPage === 'remote') openRemote();   // 🎛 他开/关/送了 → 遥控页跟着变
-    else if (currentPage === 'swipe') { if (!_sw.drag && !_sw.anim) openSwipe(); }   // 🃏 正在拖/卡片在飞的时候不重画（会把手里那张卡打回原位）
+    else if (currentPage === 'swipe') { if (!_sw.drag && !_sw.anim) openSwipe(); }
+    else if (currentPage === 'peek' || (currentPage && currentPage.indexOf('peek:') === 0)) pkReopen();   // 📱 查岗：存档变了 / TA 的手机翻好了 → 跟着重画（滚动位置留着）   // 🃏 正在拖/卡片在飞的时候不重画（会把手里那张卡打回原位）
     else if (currentPage === 'vesper') { if (!_ves.editing) openVesper(); }   // ✦ 编辑框开着时不重画（会冲掉正在打的字）
     else if (currentPage && currentPage.indexOf('vesper:line:') === 0) openVesperLine(currentPage.slice(12));   // ✦ 和真人的对话页（输入框里的字会原样放回）
     else if (currentPage === 'vesper:ask') {}   // ✦ 正在写第一句：不重画
@@ -7903,6 +8020,455 @@
   // 剧情里新的一天第一次打开：今天还没刷过、没在刷、今天也没失败过 → 请生成器写今天的人（不重画，openSwipe 自己接着画）
   function swDaily() { if (!_sw.busy && !swDayDone() && _sw.failDay !== swDay()) swAsk('day', true); }
   function swOnPage() { return currentPage === 'swipe' && chatEl.style.display !== 'none'; }
+  // ══════════════════════════════════════════════════════════════════════
+  // 📱 查岗（PK_APP，2026-12-08）：翻通讯录里一个人的手机
+  // ══════════════════════════════════════════════════════════════════════
+  // 玩法：从通讯录挑一个人 → 翻开 TA 的手机（一次调用，整部手机一次写完）→ 聊天 / 浏览记录 / 购物车 / 备忘录 / 相册 / 私密记录，按回来的顺序一栏一栏看。
+  // 几条规矩：没有倒计时、没有被发现的风险；翻过不写进正文（不注入、不往私信和楼层里落、不告诉正文里的 AI 翻过）；
+  //   只有玩家自己点「重新翻一遍」才再调用一次；私密那一栏先盖一层磨砂，点「看」才揭开（只管这一次看，不存）。
+  // 分工：面板发 sb_request_peek {nonce, name, app, way, strict} → 生成器拼提示词（TA 的人设和通话同一个来源）、调一次模型 → 回 sb_peek_result；
+  //   原文在这里分栏、剪、存。存档 sb.peek = { looks: { 联系人名: { at: 剧情日, ts, way, secs: [{ name, items: [{ time, title, body }] }] } } }：
+  //   每人一份（重新翻就换掉）；最多 PK_KEEP 个人（多了丢最早翻的）；存之前按下面的上限剪好；删掉和 TA 的聊天时这一份一起删。
+  //   名单＝消息列表里的人（群不算；暮星来的人背后是真人，不在名单里）。
+  var PK_APP = '查岗';   // app 叫什么只改这一行：首页入口、页头、请求里都读它
+  var PK_APP_EN = 'SugarPeek';   // 页头第二行的英文副名（名字本身是中文的卡才用）
+  var PK_COPY = { sub: '翻过的只有你知道', list: '翻谁的手机' };
+  var PK_KEEP = 12;               // 最多存几个人的手机
+  var PK_SECS = 8, PK_ITEMS = 14, PK_TITLE_MAX = 80, PK_BODY_MAX = 600, PK_TOTAL = 9000;   // 一份里：几栏、每栏几条、标题 / 内容多长、一共多少字
+  var PK_TIME_MAX = 24, PK_NAME_MAX = 12;
+  var PK_WAIT_MS = 300000;        // 生成器五分钟没回音（脚本没装上、模型卡住）：先把这一页放开；回来晚了照样收下
+  // 界面状态（只在内存里）：busy＝正在翻的那个人；nonce＝这一次请求的编号；wait＝{编号: 人名} 发出去还没回来的；err＝{name, msg, busy}；
+  // strict＝{人名: true} 上一次没认出分栏；tab＝{人名: 第几栏}；reveal＝{人名: 1} 这一次看已经揭开了私密那一栏；way＝{人名: 1|3} 这一次用哪种写法
+  var _pk = { busy: '', nonce: '', wait: {}, to: 0, err: null, strict: {}, tab: {}, reveal: {}, way: {} };
+  var PK_FAIL = {
+    busy: '上一部手机还没翻完，等它回来再翻这一部。',
+    nocontact: '通讯录里已经没有这个人了。',
+    nodata: '手机还没有数据：先填开场表单并提交。',
+    empty: 'AI 没回（可能卡住了，或者回来是空的）。',
+    refused: '模型不肯写这一部手机。换个模型再试，或者去 ⚙️ 设置打开「防豆包软回避」。',
+    error: '出错了。'
+  };
+
+  // ─── 小工具 ───
+  function pkCut(s, n) {
+    s = String(s == null ? '' : s).trim();
+    if (n <= 0) return '';
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  }
+  function pkDn(n) { return String(n == null ? '' : n); }
+  // 名字的第一个字（聊天那一栏的圆头像用）：「微信置顶 · 我家小祖宗（Luna）」取「·」后面那段
+  function pkInitial(t) {
+    var s = String(t || '').split(/[·•|｜]/).pop().replace(/^[\s（(【\[「『"“]+/, '').trim();
+    if (!s) return '\xB7';
+    var c0 = s.charCodeAt(0);
+    return (c0 >= 0xD800 && c0 <= 0xDBFF && s.length > 1) ? s.slice(0, 2) : s.charAt(0).toUpperCase();
+  }
+  // TA 的手机的底色：按名字算一个色相（锁屏的光晕、相册的格子用）
+  function pkHue(name) {
+    var s = String(name || ''), n = 7;
+    for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) % 3600;
+    return n % 360;
+  }
+  // 能翻谁：和消息列表同一道筛（群不算；暮星来的人背后是真人，不翻）；置顶的在前，其余按最近联系排
+  function pkPeople() {
+    var npcs = (state && state.npcs) || {}, out = [];
+    for (var k in npcs) {
+      if (!npcs.hasOwnProperty(k)) continue;
+      var n = npcs[k];
+      if (!n || n.isGroup || n.vesper) continue;
+      if (!n.unlocked && !n.persistent && (n.unread || 0) <= 0 && !n.engaged) continue;
+      if (n.muted && !(n.dm_history && n.dm_history.length) && (n.unread || 0) <= 0 && !n.engaged) continue;
+      if (!n.name) n.name = k;
+      out.push(n);
+    }
+    out.sort(function (a, b) {
+      var pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
+      if (pa !== pb) return pb - pa;
+      return (b.last_ts || 0) - (a.last_ts || 0);
+    });
+    return out;
+  }
+  function pkDate() { try { return fmtMDWeekdayCN((state && state.game && state.game.day) || 1); } catch (e) { return ''; } }
+
+  // ─── 存档 ───
+  function pkLooks() {
+    var s = state && state.peek, l = (s && typeof s === 'object') ? s.looks : null;
+    return (l && typeof l === 'object' && !Array.isArray(l)) ? l : {};
+  }
+  // 读出一个人的那一份（认不出的栏、条都丢掉；一栏都不剩就当没有）
+  function pkGet(name) {
+    var x = pkLooks()[name]; if (!x || !Array.isArray(x.secs)) return null;
+    var secs = x.secs.filter(function (s) { return s && typeof s.name === 'string' && Array.isArray(s.items); }).map(function (s) {
+      return { name: s.name, items: s.items.filter(function (it) { return it && (it.title || it.body); }).map(function (it) {
+        return { time: String(it.time || ''), title: String(it.title || ''), body: String(it.body || '') };
+      }) };
+    }).filter(function (s) { return s.items.length; });
+    if (!secs.length) return null;
+    return { at: String(x.at || ''), ts: +x.ts || 0, way: (+x.way === 3 ? 3 : 1), secs: secs };
+  }
+  // 按上限剪：最多几栏、每栏几条、标题 / 内容多长、一份一共多少字（超了就在那一条截住，后面的不要）
+  function pkFit(secs) {
+    var out = [], left = PK_TOTAL;
+    var src = Array.isArray(secs) ? secs.slice(0, PK_SECS) : [];
+    for (var i = 0; i < src.length && left > 0; i++) {
+      var sec = src[i], items = [];
+      if (!sec || !Array.isArray(sec.items)) continue;
+      var list = sec.items.slice(0, PK_ITEMS);
+      for (var j = 0; j < list.length && left > 0; j++) {
+        var x = list[j] || {};
+        var time = pkCut(x.time, PK_TIME_MAX), title = pkCut(x.title, PK_TITLE_MAX), b = pkCut(x.body, PK_BODY_MAX);
+        var room = left - time.length - title.length;
+        if (room < 0) { title = pkCut(title, Math.max(0, left - time.length)); room = 0; }
+        if (b.length > room) b = room > 1 ? pkCut(b, room) : '';
+        if (!title && !b) { left = 0; break; }
+        items.push({ time: time, title: title, body: b });
+        left -= time.length + title.length + b.length;
+      }
+      if (items.length) out.push({ name: pkCut(sec.name, PK_NAME_MAX) || '其他', items: items });
+    }
+    return out;
+  }
+  function pkPut(sb, name, look) {
+    if (!sb.peek || typeof sb.peek !== 'object' || Array.isArray(sb.peek)) sb.peek = {};
+    var s = sb.peek;
+    if (!s.looks || typeof s.looks !== 'object' || Array.isArray(s.looks)) s.looks = {};
+    s.looks[name] = look;
+    var ks = Object.keys(s.looks);
+    if (ks.length > PK_KEEP) {
+      ks.filter(function (k) { return k !== name; }).sort(function (a, b) {
+        return ((s.looks[a] && +s.looks[a].ts) || 0) - ((s.looks[b] && +s.looks[b].ts) || 0);
+      }).slice(0, ks.length - PK_KEEP).forEach(function (k) { delete s.looks[k]; });
+    }
+  }
+  function pkSave(name, secs) {
+    var look = { at: pkDate(), ts: Date.now(), way: (_pk.way[name] === 3 ? 3 : 1), secs: pkFit(secs) };
+    if (state) pkPut(state, name, JSON.parse(JSON.stringify(look)));   // 镜像放深拷贝，别和变量那边共用一个对象
+    return SBupdate(function (v) { if (v && v.sb) pkPut(v.sb, name, look); return v; });
+  }
+  // 删掉和 TA 的聊天：翻过的那一份一起删
+  function pkForget(name) {
+    if (state && state.peek && state.peek.looks) delete state.peek.looks[name];
+    SBupdate(function (v) { if (v && v.sb && v.sb.peek && v.sb.peek.looks && v.sb.peek.looks[name]) delete v.sb.peek.looks[name]; return v; });
+    delete _pk.tab[name]; delete _pk.reveal[name]; delete _pk.strict[name]; delete _pk.way[name];
+    if (_pk.err && _pk.err.name === name) _pk.err = null;
+  }
+  // 两种写法轮着用：1＝一部活人日常用机；3＝只在确定没人看时才露出来的那一面。没认出重来的那一次沿用上一次的写法
+  function pkWay(name, strict) {
+    if (strict && _pk.way[name]) return _pk.way[name];
+    var prev = pkLooks()[name];
+    var w = (prev && prev.secs) ? (+prev.way === 3 ? 1 : 3) : (Math.random() < 0.5 ? 1 : 3);
+    _pk.way[name] = w; return w;
+  }
+
+  // ─── 解析：宽一点。去掉思考 / 吐槽 / 折叠块和代码框；有 <content> 就只看里面；从第一个栏目标题开始。
+  //     栏目：## 名字（也认 # 名字、单独一行的【名字】）。一条：[时间] 标题（也认全角［］），下面的非空行到下一条 / 下一栏为止是内容；
+  //     「[时间] 标题 — 内容」写在一行也认。一栏里一条 [ ] 都没有、却有字：按空行分段，每段第一行当标题。
+  //     少于 2 栏或一共少于 4 条：算没写成，返回 null。永远不抛错 ───
+  function pkName(t) {
+    t = String(t || '').replace(/[*_`]/g, '').replace(/^\s*\d{1,2}\s*[.、)）]\s*/, '').replace(/[:：]\s*$/, '').trim();
+    return t ? t.slice(0, PK_NAME_MAX) : null;
+  }
+  function pkHead(l) {
+    var s = String(l).replace(/^\s*(?:\*\*|__)\s*/, '').replace(/\s*(?:\*\*|__)\s*$/, ''), m;
+    if ((m = s.match(/^\s*#{1,4}\s+(.+?)\s*#*\s*$/))) return pkName(m[1]);
+    if ((m = s.match(/^\s*【\s*([^】]{1,16}?)\s*】\s*[:：]?\s*$/))) return pkName(m[1]);
+    return null;
+  }
+  function pkEntry(l) {
+    var s = String(l).replace(/^\s*(?:[-•·]\s+|\*\s+)?/, '').replace(/^(?:\*\*|__)\s*/, '');
+    var m = s.match(/^[\[［]([^\]］\n]{1,40})[\]］](?!\()\s*(?:\*\*|__)?\s*(.*)$/);
+    if (!m) return null;
+    var time = m[1].replace(/[*_`]/g, '').trim(), rest = m[2].replace(/\*\*|__|`/g, '').trim(), body = '';
+    var sp = rest.match(/^(.*?)\s+(?:—{1,2}|–|--)\s+(.+)$/);
+    if (sp) { rest = sp[1].trim(); body = sp[2].trim(); }
+    return { time: time, title: rest, body: body };
+  }
+  function pkTidy(l) {
+    var t = String(l).replace(/\*\*|__/g, '').trim();
+    if (!t) return '';
+    if (/^<\/?[a-z_][^>]*>$/i.test(t)) return '';                       // 单独一行的标签
+    if (/^(?:-{3,}|\*{3,}|_{3,}|={3,})$/.test(t)) return '';            // 分隔线
+    var w = t.match(/^`([^`]*)`$/); if (w) t = w[1].trim();              // 照格式抄的一对反引号
+    return t;
+  }
+  function pkParse(raw) {
+    try {
+      var s = String(raw == null ? '' : raw).replace(/\r/g, '');
+      s = s.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+      s = s.replace(/<(think|thinking|thought|reasoning|analysis|cot|scratchpad|draft|tucao|details|danmu)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+      s = s.replace(/<([^\s>\/]*plan[^\s>\/]*)[^>]*>[\s\S]*?<\/\1\s*>/gi, '');      // <xxx_planning~> 这一类
+      var cut = s.match(/<\/(?:think|thinking|reasoning)\s*>/i); if (cut) s = s.slice(cut.index + cut[0].length);   // 只剩一个收尾标签
+      var cm = s.match(/<content\b[^>]*>([\s\S]*?)(?:<\/content\s*>|$)/i); if (cm && /\S/.test(cm[1])) s = cm[1];
+      s = s.replace(/^\s*```[^\n]*$/gm, '');
+      var lines = s.split('\n'), secs = [], cur = null, it = null;
+      for (var i = 0; i < lines.length; i++) {
+        var hd = pkHead(lines[i]);
+        if (hd) { cur = { name: hd, items: [], loose: [] }; secs.push(cur); it = null; continue; }
+        if (!cur) continue;                                              // 第一个栏目标题之前的都不算
+        var e = pkEntry(lines[i]);
+        if (e) { it = { time: e.time, title: e.title, body: e.body ? [e.body] : [] }; cur.items.push(it); continue; }
+        var t = pkTidy(lines[i]);
+        if (!t) { if (!it) cur.loose.push(''); continue; }
+        if (it) it.body.push(t); else cur.loose.push(t);
+      }
+      var out = [], total = 0;
+      secs.forEach(function (sec) {
+        var items = [];
+        sec.items.forEach(function (x) {
+          var title = x.title, body = x.body.slice();
+          if (!title && body.length) title = body.shift();
+          if (title || body.length) items.push({ time: x.time, title: title, body: body.join('\n') });
+        });
+        if (!items.length && sec.loose.join('').trim()) {                // 一条 [ ] 都没有：按空行分段
+          var para = [];
+          sec.loose.concat(['']).forEach(function (l) {
+            if (l) { para.push(l); return; }
+            if (para.length) { items.push({ time: '', title: para[0], body: para.slice(1).join('\n') }); para = []; }
+          });
+        }
+        if (items.length) { out.push({ name: sec.name, items: items }); total += items.length; }
+      });
+      if (out.length < 2 || total < 4) return null;
+      return out;
+    } catch (e) { return null; }
+  }
+  // 栏目名 → 用哪种样子画（认不出的就是普通的一行一行）
+  function pkKind(n) {
+    n = String(n || '');
+    if (/私密|隐私|加密|成人|最近删除|秘密|私藏/.test(n)) return 'priv';
+    if (/聊天|消息|微信|短信|通话|对话|私信/.test(n)) return 'chat';
+    if (/浏览|搜索|历史|网页/.test(n)) return 'web';
+    if (/购物|购买|订单|收藏夹/.test(n)) return 'cart';
+    if (/备忘|笔记|便签|记事/.test(n)) return 'note';
+    if (/相册|照片|图片|截图|相机/.test(n)) return 'album';
+    return 'misc';
+  }
+
+  // ─── 翻：一次请求（先等写队列落账，生成器读到的是最新的存档）───
+  function pkFetch(name) {
+    if (_pk.busy || !state || !npcOf(name)) return;
+    var strict = !!_pk.strict[name], way = pkWay(name, strict);
+    var mine = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    _pk.busy = name; _pk.nonce = mine; _pk.wait[mine] = name; _pk.err = null;
+    clearTimeout(_pk.to);
+    _pk.to = setTimeout(function () {
+      if (_pk.nonce !== mine || _pk.busy !== name) return;
+      _pk.busy = ''; _pk.nonce = '';
+      _pk.err = { name: name, msg: '等了很久没有回音（模型可能卡住了）。回来晚了也会收下；等不及就再试一次。' };
+      pkRerender();
+    }, PK_WAIT_MS);
+    setStatus('📱 正在翻 ' + pkDn(name) + ' 的手机…');
+    SBupdate(function (v) { return v; }).then(function () {
+      if (_pk.wait[mine]) SBemit('sb_request_peek', { nonce: mine, name: name, app: PK_APP, way: way, strict: strict });
+    });
+  }
+  function pkStart(name) {
+    if (!npcOf(name)) { openPeek(); return; }
+    if (_pk.busy && _pk.busy !== name) _pk.err = { name: name, msg: '正在翻' + pkDn(_pk.busy) + '的手机，等那边翻完。', busy: 1 };
+    else { _pk.err = null; pkFetch(name); }
+    _pk.reveal[name] = 0;
+    pkOpenView(name);
+  }
+  function pkAsk(name, redo) {
+    vesperConfirm({
+      from: '', title: redo ? '重新翻一遍？' : '翻开' + pkDn(name) + '的手机？',
+      body: [redo ? '会消耗 1 次回复。翻出来的这一份会换掉现在存着的。' : '会消耗 1 次回复。翻过的只有你知道，不会写进正文。'],
+      no: '算了', yes: redo ? '重新翻' : '翻开看看'
+    }).then(function (r) { if (r) pkStart(name); });
+  }
+  function pkWho(name) {
+    if (_pk.busy === name || pkGet(name) || (_pk.err && _pk.err.name === name)) { _pk.reveal[name] = 0; pkOpenView(name); }
+    else pkAsk(name, false);
+  }
+  function pkLeave() {
+    if (currentPage && currentPage.indexOf('peek:') === 0) _pk.reveal[currentPage.slice(5)] = 0;
+    openPeek();
+  }
+  // 回来了：成了就剪好存下；没认出分栏就不存，下一次提示词多一句格式提醒；这一次以前发出去、回来晚了的，成了照样收下
+  function pkOnResult(p) {
+    if (!p || !p.nonce || !_pk.wait[p.nonce]) return;
+    var name = _pk.wait[p.nonce], cur = _pk.nonce === p.nonce;
+    delete _pk.wait[p.nonce];
+    var secs = p.ok ? pkParse(p.text) : null;
+    if (!cur && !secs) return;
+    if (cur) { clearTimeout(_pk.to); _pk.busy = ''; _pk.nonce = ''; }
+    var who = pkDn(name);
+    if (!npcOf(name)) { pkRerender(); return; }
+    if (secs) {
+      pkSave(name, secs);
+      delete _pk.strict[name]; _pk.tab[name] = 0; _pk.reveal[name] = 0;
+      if (_pk.err && _pk.err.name === name) _pk.err = null;
+      setStatus('📱 ' + who + ' 的手机翻好了');
+      if (!pkViewing(name)) toast('success', '📱 ' + who + ' 的手机翻好了（' + PK_APP + '）');
+    } else if (p.ok) {
+      _pk.err = { name: name, msg: '没认出这一次的内容（AI 没照样子写）。' };
+      _pk.strict[name] = true;
+      console.log('[SB phone] ' + PK_APP + '：这一次没认出分栏，原始输出：\n' + p.text);
+    } else {
+      var em = String(p.msg || '');
+      _pk.err = { name: name, msg: p.kind === 'error' ? (/Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再翻，或去⚙️给手机配独立API。' : '出错了：' + em) : (PK_FAIL[p.kind] || PK_FAIL.error) };
+    }
+    if (_pk.err && _pk.err.name === name) setStatus('⚠️ ' + PK_APP + '：' + who + ' 的手机没翻成');
+    pkRerender();
+  }
+  // 换聊天：界面状态全清（存档跟着聊天走）；还在路上的那一次回来对不上编号，直接丢
+  function pkReset() { clearTimeout(_pk.to); _pk.busy = ''; _pk.nonce = ''; _pk.wait = {}; _pk.err = null; _pk.strict = {}; _pk.tab = {}; _pk.reveal = {}; _pk.way = {}; }
+
+  // ══ 页面 ══
+  function pkOnPage() { return chatEl.style.display !== 'none' && !!currentPage && (currentPage === 'peek' || currentPage.indexOf('peek:') === 0); }
+  function pkViewing(name) { return chatEl.style.display !== 'none' && currentPage === 'peek:' + name; }
+  function pkReopen() { if (currentPage === 'peek') openPeek(); else if (currentPage && currentPage.indexOf('peek:') === 0) pkOpenView(currentPage.slice(5)); }
+  function pkRerender() { if (pkOnPage()) pkReopen(); }
+  function pkHead2() { return pageHeader(PK_APP, (PK_APP_EN ? PK_APP_EN + ' · ' : '') + PK_COPY.sub, false, sbIcon('pkPhone', 15) + ' ').replace('class="sb-ch"', 'class="sb-ch pk-hd"'); }
+  function pkMount(key, inner, back, cls) {
+    var old = chatEl.querySelector('.pk-page'), keep = (old && old.getAttribute('data-k') === key) ? old.scrollTop : 0;
+    chatEl.innerHTML = pkHead2() + '<div class="pk-page' + (cls ? ' ' + cls : '') + '" data-k="' + esc(key) + '">' + inner + '</div>';
+    chatEl.style.display = 'flex'; root.style.display = 'none';
+    var pg = chatEl.querySelector('.pk-page');
+    if (keep) pg.scrollTop = keep;
+    var on = pg.querySelector('.pk-tab.on'), tb = on && on.parentNode;   // 选中的栏目滚进视野（窄屏上后面几栏藏在右边）
+    if (tb && tb.scrollWidth > tb.clientWidth) tb.scrollLeft = Math.max(0, on.offsetLeft - (tb.clientWidth - on.offsetWidth) / 2);
+    bindPageChrome(back);
+    pg.addEventListener('click', pkClick);
+  }
+  function pkAva(n) {
+    var nm = n.name, se = nm === 'SugarElite™';
+    var sw = (n.swp && !se) ? swPhImg(n.swPh, 'sw-avimg') : '';
+    var ini = se ? '✦' : esc((String(pkDn(nm)).replace(/[^A-Za-z一-鿿]/g, '')[0] || '\xB7').toUpperCase());
+    return '<span class="sb-ava' + (sw ? ' has-img' : '') + '"' + (n.swp && !se ? ' style="' + swArt(n.swSeed || nm, true) + 'color:#fff;border-color:transparent;"' : '') + '>' + ini + sw + '</span>';
+  }
+
+  // 首页：一句话说这是什么 + 能翻谁
+  function openPeek() {
+    if (!state) { closeChat(); return; }
+    currentPage = 'peek'; currentChatName = null;
+    var ppl = pkPeople(), h = '';
+    h += '<div class="pk-intro">' + sbIcon('pkPhone', 22) + '<b>拿起 TA 的手机翻一翻</b><p>聊天、浏览记录、购物车、备忘录、相册，还有藏起来的那一格。翻过的只有你知道，不会写进正文。</p></div>';
+    h += '<div class="sb-sec">' + esc(PK_COPY.list) + '</div>';
+    if (!ppl.length) h += '<div class="pk-none">通讯录里还没有人。先去聊上几句，再回来翻。</div>';
+    else {
+      h += '<div class="pk-list">';
+      ppl.forEach(function (n) {
+        var nm = n.name, lk = pkGet(nm), st, cls = '';
+        if (_pk.busy === nm) { st = '正在翻…'; cls = 'has'; }
+        else if (lk) { st = '翻过' + (lk.at ? ' · ' + lk.at : ''); cls = 'has'; }
+        else if (_pk.err && _pk.err.name === nm && !_pk.err.busy) { st = '上次没翻成'; cls = 'bad'; }
+        else st = '还没翻过' + (n.archetype ? ' · ' + n.archetype : '');
+        h += '<button class="pk-who' + (nm === 'SugarElite™' ? ' se' : '') + '" data-pk="who" data-n="' + esc(nm) + '">' + pkAva(n) +
+          '<span class="pk-wi"><b>' + esc(pkDn(nm)) + '</b><small class="' + cls + '">' + esc(st) + '</small></span><i>›</i></button>';
+      });
+      h += '</div>';
+    }
+    pkMount('home', h, closeChat, '');
+  }
+
+  // 锁屏：等的时候、没翻成的时候、还没翻过的时候
+  function pkLockHtml(n, mode, er, hasOld) {
+    var nm = n.name, t = nowT(), d = pkDate();
+    var h = '<div class="pk-lock" style="--pk-h:' + pkHue(nm) + '">' +
+      '<div class="pk-lko">' + sbIcon('pkLock', 12) + '<span>' + esc(pkDn(nm)) + ' 的手机</span></div>' +
+      (t ? '<div class="pk-lkt">' + esc(t) + '</div>' : '') + (d ? '<div class="pk-lkd">' + esc(d) + '</div>' : '');
+    if (mode === 'wait') {
+      h += '<div class="pk-lkm"><i class="pk-breath"></i><span>正在翻…</span><small>消耗 1 次回复，要等一小会儿</small></div>';
+    } else if (mode === 'err') {
+      h += '<div class="pk-lkm bad"><span>' + (er.busy ? '' : '这一次没翻成：') + esc(er.msg) + '</span>' +
+        '<button class="pk-btn" data-pk="retry">再试一次</button>' +
+        (hasOld ? '<button class="pk-btn ghost" data-pk="old">看原来那份</button>' : '') + '</div>';
+    } else {
+      h += '<div class="pk-lkm"><span>还没翻开过。</span><button class="pk-btn" data-pk="go">翻开看看</button><small>消耗 1 次回复</small></div>';
+    }
+    return h + '</div>';
+  }
+
+  // 聊天那一栏的正文拆成气泡：「名字：话」一句一个，句子之间用 / 或换行隔开；没有名字的那句当成中间的小字（比如「输入后删除」）
+  function pkBubbles(body, owners) {
+    var parts = String(body || '').split(/\s+\/\s+|\n+/).map(function (t) { return t.trim(); }).filter(Boolean), out = [], said = 0;
+    parts.forEach(function (t) {
+      var m = t.match(/^([^：:「“"]{1,16})[：:]\s*([\s\S]+)$/);
+      if (!m) { out.push({ n: '', t: t }); return; }
+      var tx = m[2].trim().replace(/^[“"「『]+/, '').replace(/[”"」』]+$/, '');
+      if (!tx) { out.push({ n: '', t: t }); return; }
+      said++; out.push({ n: m[1].trim(), t: tx });
+    });
+    if (!said) return '';
+    return '<div class="pk-bbs">' + out.map(function (b) {
+      if (!b.n) return '<div class="pk-bn">' + esc(b.t) + '</div>';
+      var me = b.n === '我' || owners.some(function (o) { return !!o && (b.n === o || b.n.indexOf(o) !== -1 || o.indexOf(b.n) !== -1); });
+      return '<div class="pk-bb' + (me ? ' me' : '') + '">' + (me ? '' : '<i>' + esc(b.n) + '</i>') + '<span>' + esc(b.t) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  // 一栏里的条目，按栏目的样子画
+  function pkItemsHtml(kind, items, owners) {
+    var h = '';
+    if (kind === 'album') {
+      h = '<div class="pk-grid">';
+      items.forEach(function (x, i) {
+        h += '<div class="pk-tile"><div class="pk-shot" style="--pk-o:' + ((i * 47) % 120 - 60) + '">' + sbIcon('pkCam', 26) +
+          (x.time ? '<span class="pk-t">' + esc(x.time) + '</span>' : '') + '</div>' +
+          '<div class="pk-cap"><b>' + esc(x.title) + '</b>' + (x.body ? '<p>' + esc(x.body) + '</p>' : '') + '</div></div>';
+      });
+      return h + '</div>';
+    }
+    items.forEach(function (x) {
+      var head = '<div class="pk-rh"><b>' + esc(x.title) + '</b>' + (x.time ? '<span class="pk-t">' + esc(x.time) + '</span>' : '') + '</div>' +
+        (x.body ? ((kind === 'chat' && pkBubbles(x.body, owners)) || '<div class="pk-rb">' + esc(x.body) + '</div>') : '');
+      if (kind === 'note') h += '<div class="pk-paper">' + head + '</div>';
+      else if (kind === 'priv') h += '<div class="pk-dim">' + head + '</div>';
+      else {
+        var lead = kind === 'chat' ? '<div class="pk-ca">' + esc(pkInitial(x.title)) + '</div>'
+          : '<div class="pk-gl">' + sbIcon(kind === 'web' ? 'pkGlobe' : kind === 'cart' ? 'pkBag' : 'pkDot', 16) + '</div>';
+        h += '<div class="pk-row k-' + kind + '">' + lead + '<div class="pk-ri">' + head + '</div></div>';
+      }
+    });
+    return h;
+  }
+  // TA 的手机
+  function pkPhoneHtml(n, look) {
+    var nm = n.name, secs = look.secs, ti = _pk.tab[nm];
+    if (!(ti >= 0 && ti < secs.length)) ti = 0;
+    var h = '<div class="pk-ph" style="--pk-h:' + pkHue(nm) + '">';
+    h += '<div class="pk-top"><div class="pk-own">' + esc(pkDn(nm)) + '<span> 的手机</span></div>' + (look.at ? '<small>' + esc(look.at) + '</small>' : '') + '</div>';
+    h += '<div class="pk-tabs" role="tablist">';
+    secs.forEach(function (s, i) {
+      var k = pkKind(s.name);
+      h += '<button class="pk-tab' + (i === ti ? ' on' : '') + '" data-pk="tab" data-i="' + i + '" role="tab" aria-selected="' + (i === ti) + '">' +
+        (k === 'priv' ? sbIcon('pkLock', 11) : '') + esc(s.name) + '<em>' + s.items.length + '</em></button>';
+    });
+    h += '</div>';
+    var sec = secs[ti], kind = pkKind(sec.name), inner = pkItemsHtml(kind, sec.items, [nm, pkDn(nm)]);
+    if (kind === 'priv' && !_pk.reveal[nm]) {
+      inner = '<div class="pk-veil"><div class="pk-under" aria-hidden="true">' + inner + '</div>' +
+        '<div class="pk-frost">' + sbIcon('pkLock', 20) + '<p>这一格是 TA 藏起来的。</p><button class="pk-btn" data-pk="see">看</button></div></div>';
+    }
+    h += '<div class="pk-sec k-' + kind + '">' + inner + '</div>';
+    h += '<div class="pk-foot"><button class="pk-btn ghost" data-pk="redo">重新翻一遍</button><button class="pk-btn" data-pk="down">放下手机</button></div>';
+    return h + '</div>';
+  }
+  function pkOpenView(name) {
+    var n = npcOf(name); if (!n) { openPeek(); return; }
+    if (!n.name) n.name = name;
+    currentPage = 'peek:' + name; currentChatName = null;
+    var look = pkGet(name), er = (_pk.err && _pk.err.name === name) ? _pk.err : null, busy = _pk.busy === name, inner, key;
+    if (busy) { inner = pkLockHtml(n, 'wait'); key = 'lock:' + name; }
+    else if (er) { inner = pkLockHtml(n, 'err', er, !!look); key = 'lock:' + name; }
+    else if (look) { inner = pkPhoneHtml(n, look); key = 'view:' + name + ':' + (_pk.tab[name] || 0); }
+    else { inner = pkLockHtml(n, 'idle'); key = 'lock:' + name; }
+    pkMount(key, inner, pkLeave, 'v');
+  }
+  function pkClick(e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-pk]') : null; if (!b) return;
+    var act = b.getAttribute('data-pk');
+    var name = b.getAttribute('data-n') || ((currentPage && currentPage.indexOf('peek:') === 0) ? currentPage.slice(5) : '');
+    if (act === 'who') pkWho(name);
+    else if (act === 'go') pkStart(name);
+    else if (act === 'tab') { _pk.tab[name] = parseInt(b.getAttribute('data-i'), 10) || 0; pkOpenView(name); }
+    else if (act === 'see') { _pk.reveal[name] = 1; pkOpenView(name); }
+    else if (act === 'redo') pkAsk(name, true);
+    else if (act === 'retry') { _pk.err = null; pkStart(name); }
+    else if (act === 'old') { _pk.err = null; pkOpenView(name); }
+    else if (act === 'down') pkLeave();
+  }
+
 
   // 评论区每条后面挂的「💌 私信」（从 SD 版移植）：只带下标（帖子ts + 第几条），名字里有引号也弄不坏 attribute
   function cmtDmBtn(kind, ts, ci) {
@@ -10004,6 +10570,7 @@
       });
       if (npc.persistent && !npc.isGroup) { npc.dm_history = []; npc.last_message = ''; npc.unread = 0; npc.engaged = false; npc.muted = true; }
       else if (state && state.npcs) delete state.npcs[name];
+      if (!npc.isGroup) pkForget(name);   // 📱 查岗：翻过 TA 的那一份一起删
       SBemit('sb_updated');   // 让注入摘要也同步刷新（被删的对话不再回灌主线）
       SBemit('sb_scrub_floor', { name: name });   // 整段聊天删了 → 楼层里TA的誊抄段落全部擦掉
       closeChat();
@@ -11818,6 +12385,9 @@
     if (_onTaxReady) { var cb = _onTaxReady; _onTaxReady = null; cb(); }
   });
   SBon('sb_call_result', onCallResult);   // 📞
+  SBon('sb_peek_result', pkOnResult);   // 📱 查岗：TA 的手机翻好了 / 没翻成
+  // 测试台用：页面上事先放了 __peekTestHook 才把几个内部函数递出去（真酒馆里没有，这一行什么都不做）
+  try { if (typeof VIEW.__peekTestHook === 'function') VIEW.__peekTestHook({ parse: pkParse, fit: pkFit, kind: pkKind, people: pkPeople, bubbles: pkBubbles, state: function () { return _pk; }, app: PK_APP }); } catch (e) {}
   SBon('sb_dm_failed', function (msg) {
     setStatus('⚠️ ' + (msg || '私信生成失败'));
     // 生成失败 → 摘掉"正在输入…"气泡（成功时 sb_updated 重渲染会自然带走它）
@@ -11935,6 +12505,7 @@
       _seenThem = {}; _grpAutoFired = {}; _grpPick = {}; _grpCands = []; _impResults = []; _pendingTrs = {};
       _onTaxReady = null; _bookPending = null; _windfall = 0; _expShow = []; _calMonthOffset = 0; _msel = null;
       clearTimeout(_sw.to); _sw.busy = false; _sw.open = ''; _sw.match = null; _sw.anim = false; _sw.drag = false; _sw.back = ''; _sw.fresh = false; _sw.lim = ''; _sw.mode = ''; _sw.failDay = 0;   // 🃏 交友 app：上一个聊天的「在找人」「配上了」不带过来
+      pkReset();   // 📱 查岗：上一个聊天的「正在翻」「没翻成」不带过来（翻过的存档跟着聊天走）
       plRequested = false;   // 新聊天没歌单就请求一次（和刚载入脚本一样）
       currentPage = null; currentChatName = null;
       try { chatEl.style.display = 'none'; chatEl.innerHTML = ''; root.style.display = ''; } catch (e) {}
