@@ -5740,6 +5740,12 @@
     '#sbnyc-panel .sb-sched.done .sb-stxt{text-decoration:line-through;opacity:.45;}',
     '#sbnyc-panel .sb-abyss{background:#141417;border:.5px solid #2a2a30;border-radius:14px;margin:0 12px 10px;padding:12px 14px;color:#8b93a7;font-size:12px;line-height:1.8;}',
     '#sbnyc-panel .sb-abyss .am{color:#4a4f5e;font-size:9px;letter-spacing:2px;margin-top:6px;font-family:var(--font-en);}',
+    // 深渊区帖子头（12-08）：版块标签 · @马甲 · ↳ 回复谁；正文颜色提亮一点，多行帖子保留换行
+    '#sbnyc-panel .sb-abyss .ah{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;margin-bottom:5px;line-height:1.5;}',
+    '#sbnyc-panel .sb-abyss .at{font-size:10px;letter-spacing:1px;color:#c48b98;background:#21161b;border:.5px solid #3d2730;border-radius:5px;padding:0 6px;white-space:nowrap;}',
+    '#sbnyc-panel .sb-abyss .ah b{color:#d3d7e1;font-size:12px;font-weight:600;word-break:break-all;}',
+    '#sbnyc-panel .sb-abyss .ar{color:#737a8f;font-size:10.5px;word-break:break-all;}',
+    '#sbnyc-panel .sb-abyss .ab{white-space:pre-line;color:#a4abbb;}',
     '#sbnyc-panel .sb-buy{background:var(--ink);color:var(--paper-2);border:none;border-radius:999px;padding:5px 12px;font-size:11px;cursor:pointer;font-family:var(--font-cn);flex-shrink:0;white-space:nowrap;}',
     '#sbnyc-panel .sb-buy:hover{background:var(--gold);}',
     // 🔗 商品转发按钮（"买给我"的暗示键）：描边样式和下单区分开
@@ -7958,6 +7964,34 @@
     return '<span class="sb-cmtdm" data-kind="' + kind + '" data-ts="' + ts + '" data-ci="' + ci + '" ' +
       'style="cursor:pointer;margin-left:6px;color:var(--gold);opacity:.85;white-space:nowrap;font-size:10.5px;" title="私信这个人">💌 私信</span>';
   }
+  // 深渊区一条帖子拆成「版块标签 / 马甲 / 回复谁 / 正文」（12-08）。
+  // 生成器给的是一整行「🕳️深渊 [马甲]：正文」或「回复[某马甲]：正文」，以前原样塞进暗色块，标签和马甲挤在正文开头，
+  // 看着像没排版的生肉（Discord 玩家报「只有深渊区掉格式，换预设也一样」——这一版本来就长那样，换预设当然没用）。
+  // 拆不出来就整段当正文（旧存档、别的写法照样能看）；顺手去掉模型带进来的 **、开头的「- 」、<br>、多出来的竖线、包住正文的引号。
+  var ABYSS_EMO = '(?:[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]|[\\u2300-\\u23FF\\u2600-\\u27BF\\u2B00-\\u2BFF])[\\uFE0F\\u200D]*';
+  var ABYSS_TAG_RE = new RegExp('^((?:' + ABYSS_EMO + ')+)\\s*([\\u4e00-\\u9fa5A-Za-z]{1,4})?\\s*(?=[\\s|｜:：\\[【「]|$)');
+  function abyssParts(body) {
+    var s = String(body == null ? '' : body).replace(/<br\s*\/?>/gi, '\n').replace(/\\n/g, '\n').replace(/\*\*|__|`/g, '').replace(/^[\s>*•\-]+/, '');
+    var tag = '', who = '', re = '', m;
+    if ((m = s.match(ABYSS_TAG_RE))) { tag = m[1] + (m[2] ? ' ' + m[2] : ''); s = s.slice(m[0].length); }
+    s = s.replace(/^[\s|｜]+/, '');
+    if ((m = s.match(/^[\[【「]\s*@?([^\]】」\n]{1,40}?)\s*[\]】」]/))) { who = m[1]; s = s.slice(m[0].length); }
+    else if (tag && (m = s.match(/^@?([^\s|｜:：，。！？,!?\[【]{1,24})\s*[|｜]/))) { who = m[1]; s = s.slice(m[0].length); }
+    if ((m = s.match(/^[\s|｜]*回复\s*[\[【「@]?\s*([^\]】」：:|｜\n]{1,40}?)\s*[\]】」]?\s*(?=[：:|｜\s]|$)/))) { re = m[1].replace(/^@/, ''); s = s.slice(m[0].length); }
+    if (tag || who || re) s = s.replace(/^[\s|｜]*[：:]?\s*/, '');
+    s = s.trim();
+    var qe = { '"': '"', '“': '”', '「': '」', '『': '』' }[s.charAt(0)];
+    if (qe && s.length > 1 && s.charAt(s.length - 1) === qe) s = s.slice(1, -1).trim();
+    return { tag: tag, who: who, re: re, text: s };
+  }
+  function abyssPostHtml(body, i) {
+    var ap = abyssParts(body);
+    if (!ap.text && !ap.tag && !ap.who && !ap.re) return '';   // 模型只写了个「ABYSS|」：不画空黑块
+    var h = (ap.tag || ap.who || ap.re) ? '<div class="ah">' + (ap.tag ? '<span class="at">' + esc(ap.tag) + '</span>' : '') +
+      (ap.who ? '<b>@' + esc(ap.who) + '</b>' : '') + (ap.re ? '<span class="ar">↳ 回复 @' + esc(ap.re) + '</span>' : '') + '</div>' : '';
+    var mm = (17 + i * 21) % 60;   // 分钟补零（以前第 6 条是「07:2 AM」）
+    return '<div class="sb-abyss">' + h + '<div class="ab">' + esc(ap.text) + '</div><div class="am">anonymous · 0' + (2 + i) + ':' + (mm < 10 ? '0' : '') + mm + ' AM</div></div>';
+  }
   function openBoard(key) {
     currentPage = 'board:' + key;
     var mag = magOf() || {};
@@ -8032,7 +8066,7 @@
       title = '🕳️ 深渊区'; sub = 'no names. no questions.';
       var l5 = mag.abyss || [];
       for (var i5 = 0; i5 < l5.length; i5++) {
-        body += '<div class="sb-abyss">' + esc(l5[i5].body) + '<div class="am">anonymous · 0' + (2 + i5) + ':' + (17 + i5 * 21) % 60 + ' AM</div></div>';
+        body += abyssPostHtml(l5[i5].body, i5);
       }
     } else if (key === 'recruit') {
       title = '📋 招聘版'; sub = 'SB/SD 互招 · 挂个牌，等人上钩';

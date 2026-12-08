@@ -3648,20 +3648,56 @@ function magStale(sb) {
 }
 function parseNum(s) { return parseInt(String(s || '').replace(/[^0-9]/g, ''), 10) || 0; }
 
+// ── 模型「差一点」的写法也认（12-08，玩家报「只有深渊区掉格式」时一起补）──
+// 原来的认法（KEY|字段|字段）一字不动地先试，认不出来才试变体：前缀加粗 **ABYSS**、套括号 [ABYSS]/【ABYSS】、
+// 编号「1、」、前缀后面跟全角竖线｜或冒号。以前这些行整行丢掉——那一版要么空着，要么只剩几条。
+var MAG_KEY_RE = /^[\s\-*•#>\d.、)）]*(?:[*_`]*[\[【「(（]\s*([A-Za-z]{2,8})\s*[\]】」)）][*_`]*\s*[|｜:：]?|[*_`]*([A-Za-z]{2,8})[*_`]*\s*[|｜:：])\s*/;
+function magLine(line) {
+  var parts = line.split('|');
+  if (parts.length >= 2) {
+    var k0 = MAG_PREFIX[parts[0].trim().replace(/^[-*•\d.\s]+/, '').toUpperCase()];
+    if (k0) return { key: k0, p: parts.slice(1).map(function (s) { return s.trim(); }) };
+  }
+  var m = line.match(MAG_KEY_RE);
+  var k1 = m && MAG_PREFIX[String(m[1] || m[2]).toUpperCase()];
+  if (!k1) return null;
+  var rest = line.slice(m[0].length).trim();
+  if (!rest) return { key: k1, p: [], header: true };   // 单独一行「【ABYSS】」「ABYSS：」＝小标题，下面跟着这一版的帖子
+  return { key: k1, p: rest.split(rest.indexOf('|') !== -1 ? '|' : '｜').map(function (s) { return s.trim(); }) };
+}
+// 深渊区的帖子开头：「🕳️深渊 [马甲]」「[马甲] 回复 [某马甲]」「回复[某马甲]」——模型照世界书例子抄时前面常带「- 」和 **、不带 ABYSS| 前缀
+var MAG_EMO = '(?:[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]|[\\u2300-\\u23FF\\u2600-\\u27BF\\u2B00-\\u2BFF])[\\uFE0F\\u200D]*';
+var ABYSS_HEAD_RE = new RegExp('^(?:(?:' + MAG_EMO + ')+\\s*[\\u4e00-\\u9fa5A-Za-z]{0,4}\\s*[\\[【]|[\\[【][^\\]】]{1,40}[\\]】]\\s*回复|回复\\s*[\\[【@])');
+// 不靠上下文也敢认的：版块名就是深渊区那几个（别的版的行不会这样开头）
+var ABYSS_HEAD_SURE_RE = new RegExp('^(?:' + MAG_EMO + ')*\\s*(?:深渊|污泥|实录|匿名)\\s*[\\[【]');
+// 帖子之间夹的杂行：代码块围栏、markdown 标题、分隔线、单独一个括号小标题、整行括号里的旁白、「以上…」「注：」这类收尾话
+var ABYSS_NOISE_RE = /^(?:```|#|[-—=*_~·.。…\s]+$|[【\[][^】\]]{1,12}[】\]]$|[（(][^）)]*[）)]$|[（(]?以上|[（(]?注[:：]|备注|说明[:：]|PS\b|Note\b)/i;
+
 function parseMag(raw, minTotal) {
   var mag = { ts: Date.now(), sbRank: [], sdRank: [], gossip: [], abyss: [], trend: [], guide: [], tea: [], catalog: [], invites: [], intel: [], recruit: [] };
   var lines = stripThink(raw).split('\n');   // 2026-10-12 体检：先剥整套思维标签，不然开头的 <thinking> 一来就 break
   var total = 0;
+  var inAbyss = false, lastAbyss = null;   // 刚认完深渊帖：没前缀的下一行可能是这条的下半截，或者照世界书例子抄的下一条
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
     if (!line) continue;
     // 预设注入的 <horae> 等垃圾在末尾 → 停；还一条没解析出来时只跳过这行（开头的外壳标签不许截掉整本杂志）
     if (line.charAt(0) === '<') { if (total) break; continue; }
-    var parts = line.split('|');
-    if (parts.length < 2) continue;
-    var key = MAG_PREFIX[parts[0].trim().replace(/^[-*•\d.\s]+/, '').toUpperCase()];
-    if (!key) continue;
-    var p = parts.slice(1).map(function (s) { return s.trim(); });
+    var f = magLine(line);
+    if (!f) {
+      // 深渊区（12-08）：一条帖子拆成两行、或者写成「- 💀污泥 [马甲]："…"」不带前缀——以前这些行全丢，帖子只剩个开头
+      var al = line.replace(/^[\s>*•\-]+/, '').replace(/\*\*/g, '').trim();
+      if (!al || ABYSS_NOISE_RE.test(al)) continue;
+      if (ABYSS_HEAD_SURE_RE.test(al) || (inAbyss && ABYSS_HEAD_RE.test(al))) {
+        lastAbyss = { body: al }; mag.abyss.push(lastAbyss); total++; inAbyss = true;
+      } else if (lastAbyss && al.indexOf('|') === -1) {
+        lastAbyss.body = lastAbyss.body ? lastAbyss.body + '\n' + al : al;
+      }
+      continue;
+    }
+    inAbyss = f.key === 'abyss'; lastAbyss = null;
+    if (f.header) continue;
+    var key = f.key, p = f.p;
     var item = null;
     if (key === 'sbRank' && p.length >= 3) item = { name: p[0], amount: parseNum(p[1]), blurb: p.slice(2).join('|') };
     else if (key === 'sdRank' && p.length >= 3) item = { name: p[0], style: p[1], blurb: p.slice(2).join('|') };
@@ -3673,7 +3709,7 @@ function parseMag(raw, minTotal) {
     else if (key === 'invites' && p.length >= 4) item = { kind: p[0], title: p[1], price: parseNum(p[2]), blurb: p.slice(3).join('|') };
     else if (key === 'intel') item = { body: p.join('|') };
     else if (key === 'recruit' && p.length >= 4) item = { side: (p[0] || '').toUpperCase().indexOf('SD') !== -1 ? 'SD' : 'SB', author: p[1], title: p[2], body: p.slice(3).join('|') };
-    if (item) { mag[key].push(item); total++; }
+    if (item) { mag[key].push(item); total++; if (key === 'abyss') lastAbyss = item; }
   }
   return total >= (minTotal || 8) ? mag : null;   // 太少 = 输出被污染/没按格式，判失败（单版块重烤时阈值降到2）
 }
@@ -3710,6 +3746,7 @@ var MAG_SPECS = {
   ABYSS: 'ABYSS|帖子正文 —— 7条，每条80-160字，深渊区=里BBS。**严格按〈深渊区设定〉那份原始定义生成**：称呼语料池的物化指代（禁用User真名）、四类声部轮着来缺一不可（粗暴发泄型/精致控制欲·窥私狂/嫉妒的同行·恶毒女配/扭曲膜拜·钱奴FinDom），正文以版块emoji+[马甲]开头（如 🕳️深渊 [CBD_无名氏]：/💀污泥 [老城区_鬼]：/🔞实录 [理解姐的懂王]：）。' +
     '其中至少2条写成回复楼：正文以「回复[某马甲]：」开头互踩互捧形成鄙视链（粗暴的被嘲"只会用下半身思考"，窥私的被膜拜，争夺对她幻想的最终解释权）。' +
     '内容要露骨详尽——具体器官、具体身体细节、具体想做什么，粗俗直接不遮掩；七条不许同质化，每条的欲望形状都不一样。' +
+    '格式：一条帖子只占一行（中间不换行），例 ABYSS|🕳️深渊 [CBD_无名氏]：正文…… / ABYSS|回复[CBD_无名氏]：正文……；设定里的例子只学内容和腔调，别学它的「- 」列表、**加粗**和引号。' +
     '这是欲望的下水道，不是都市传说恐怖故事——禁写成阴暗警告、禁道德说教\n',
   TREND: 'TREND|单品或体验名|人民币价格数字|一句种草 —— 5条，本季圈内姐妹在晒什么（包/鞋/医美/餐厅/体验），种草要让人手痒\n',
   GUIDE: 'GUIDE|标题|正文80字内 —— 3条，Elite讲解：餐厅潜规则/老钱品牌解码/地段与身份（如"那家不挂招牌的私厨，不是有钱就能订到的，得有人带"），要有真知识的干货感\n',
