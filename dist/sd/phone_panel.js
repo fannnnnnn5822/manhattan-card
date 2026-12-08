@@ -296,10 +296,20 @@
   // 列表预览统一入口（微信式）：自己发的带"你："前缀——一眼看出这个人回没回过，不会忘记自己回过没
   // 😀 表情包 88 张（《霖州往事》作者好大鱼老师授权）：主源 catbox，挂了自动换 manhattan-card 仓库里的备份（固定提交号，永不变）
   var STK_FALLBACK = 'https://cdn.jsdelivr.net/gh/fannnnnnn5822/manhattan-card@6d79116639166aa3fc6eb2b0d1ade827781bbdc8/stickers/';
-  var STICKERS = {"偷看":"s9v34y.jpeg","你好呀":"sm67i1.jpeg","摆烂":"z4tnmw.jpeg","不爽":"s38nln.jpeg","不行":"1hapz4.gif","可怜兮兮":"7d82g1.jpg","你爹来咯":"hppo99.jpg","无语":"ok9xm5.gif","别不识好歹":"gum33t.jpg","回老子消息":"gy1hs6.gif","不找我是害羞？":"5xt73w.jpeg","小子有种报段位":"1n2kps.gif","【委屈】垮起个小猫批脸":"aaz2qw.jpg","蛙蛙哭泣":"81la40.gif","妈的":"w26osr.jpeg","你他妈的":"ilyo3o.jpeg","杰瑞生气叉腰":"fnjbj6.gif","你很牛吗":"usg5yj.jpeg","让姐品品这什么货色":"7kaqyx.gif","赔偿我精神损失费":"kxowcj.jpeg","杀了你":"93cwle.jpeg","算了":"b9uzio.jpeg","所以呢":"g0vvp4.jpeg","亲亲":"ghjaxl.gif","听不懂想亲嘴":"2b8fj2.jpeg","做姐姐的舔狗":"y7nrxm.gif","跟我约会":"pcgy43.jpg","老公抱抱":"u6tph8.gif","想老婆了":"zh2plc.gif","你不爱我了":"6ekg1y.gif","恋爱脑清醒清醒":"wun9dh.gif","我疯了":"a1oiuu.jpeg","有品位":"rvak3o.jpeg","猪头问号":"bshhsw.jpeg","满屏问号":"frtizf.gif","杰瑞生气问号":"64jb35.jpg","猫咪问号":"75cjiq.gif","开始摆烂":"5pcxo1.jpeg","躺平别卷了":"f043ww.gif","卷死你们":"1jazgl.gif","卷起来了":"18dxxh.gif","来不及了快快学习":"cgtdb5.gif","没脸见人了":"hh1qcp.gif","磕头":"596zav.jpeg","哦嚯":"ns4c7w.gif","瞪大眼睛":"5a8su3.gif","来了":"dcooze.gif","死了":"h97356.gif","已老实":"gza0yc.gif","急急急":"ssm222.gif","那我走":"5anbfb.gif","好热啊":"7lcgld.jpg","太有实力了":"kujto0.gif","竖起耳朵听":"m8b5lo.jpeg","看戏吃瓜":"cr6ydz.gif","姐妹有八卦吗":"t75i48.gif","假装没在听八卦":"lanin5.gif","说八卦请大点声":"9ixmip.gif","有什么八卦让我听听":"y7n0js.jpeg","乡下人的目光":"2d88v1.jpeg","吃瓜群众已就位":"rxgo8j.gif","睡了拜拜":"eufams.gif","有一丁点害羞":"sto3ob.gif","撸袖子冲":"igsolv.jpeg","拜托拜托":"yns5x8.jpg","我要当废物":"ypphrr.jpeg","我投降":"uaseh3.jpeg","等我有钱了":"3pie3n.png","滑跪道歉":"aw00em.jpeg","【可爱小狗】我来咯":"cjq0ng.jpeg","【可爱】好的呀":"8iixex.gif","【可爱】大笑":"b7ib9u.gif","【可爱】道歉":"dwvb5k.gif","【可爱】给你我的心":"ouvm3g.gif","【可爱】呐":"9j1gia.gif","【可爱】嗯嗯":"92ffxx.gif","【可爱】生气":"hwznad.gif","【可爱】委屈":"kdlm6b.gif","【可爱】谢谢":"o3caur.gif","【可爱】心碎":"rhawk1.gif","【可爱】兴奋":"fcw3mi.gif","【可爱】爱你":"lv4svp.jpeg","【可爱】鞠躬":"p8wg65.gif","【可爱】哇喔":"snpmwq.gif","【可爱】阴影":"5cjkx3.gif","【可爱】震惊":"d6rmkp.gif","暗中观察":"my92nd.gif","翻滚":"55p5hs.gif"};
+  // 😀 另外 12 张网络梗图（12-08）：catbox 上没有，只放在 manhattan-card 仓库 stickers/ 里（STICKERS 表里写成 'repo:文件名'），
+  //    跟着这份脚本自己的提交号走——加载器 eval 本体时作用域里有 ref（就是拉这份脚本用的那个提交号），
+  //    本地内嵌版 / 手动版没有加载器，退回 main；第一个域名拿不到换下一个
+  /* global ref */
+  var STK_REF = (typeof ref === 'string' && /^[\w.\-]{4,60}$/.test(ref)) ? ref : 'main';
+  var STK_REPO = ['testingcf.jsdelivr.net', 'cdn.jsdelivr.net'].map(function (h) { return 'https://' + h + '/gh/fannnnnnn5822/manhattan-card@' + STK_REF + '/stickers/'; });
+  var STICKERS = {"偷看":"s9v34y.jpeg","你好呀":"sm67i1.jpeg","摆烂":"z4tnmw.jpeg","不爽":"s38nln.jpeg","不行":"1hapz4.gif","可怜兮兮":"7d82g1.jpg","你爹来咯":"hppo99.jpg","无语":"ok9xm5.gif","别不识好歹":"gum33t.jpg","回老子消息":"gy1hs6.gif","不找我是害羞？":"5xt73w.jpeg","小子有种报段位":"1n2kps.gif","【委屈】垮起个小猫批脸":"aaz2qw.jpg","蛙蛙哭泣":"81la40.gif","妈的":"w26osr.jpeg","你他妈的":"ilyo3o.jpeg","杰瑞生气叉腰":"fnjbj6.gif","你很牛吗":"usg5yj.jpeg","让姐品品这什么货色":"7kaqyx.gif","赔偿我精神损失费":"kxowcj.jpeg","杀了你":"93cwle.jpeg","算了":"b9uzio.jpeg","所以呢":"g0vvp4.jpeg","亲亲":"ghjaxl.gif","听不懂想亲嘴":"2b8fj2.jpeg","做姐姐的舔狗":"y7nrxm.gif","跟我约会":"pcgy43.jpg","老公抱抱":"u6tph8.gif","想老婆了":"zh2plc.gif","你不爱我了":"6ekg1y.gif","恋爱脑清醒清醒":"wun9dh.gif","我疯了":"a1oiuu.jpeg","有品位":"rvak3o.jpeg","猪头问号":"bshhsw.jpeg","满屏问号":"frtizf.gif","杰瑞生气问号":"64jb35.jpg","猫咪问号":"75cjiq.gif","开始摆烂":"5pcxo1.jpeg","躺平别卷了":"f043ww.gif","卷死你们":"1jazgl.gif","卷起来了":"18dxxh.gif","来不及了快快学习":"cgtdb5.gif","没脸见人了":"hh1qcp.gif","磕头":"596zav.jpeg","哦嚯":"ns4c7w.gif","瞪大眼睛":"5a8su3.gif","来了":"dcooze.gif","死了":"h97356.gif","已老实":"gza0yc.gif","急急急":"ssm222.gif","那我走":"5anbfb.gif","好热啊":"7lcgld.jpg","太有实力了":"kujto0.gif","竖起耳朵听":"m8b5lo.jpeg","看戏吃瓜":"cr6ydz.gif","姐妹有八卦吗":"t75i48.gif","假装没在听八卦":"lanin5.gif","说八卦请大点声":"9ixmip.gif","有什么八卦让我听听":"y7n0js.jpeg","乡下人的目光":"2d88v1.jpeg","吃瓜群众已就位":"rxgo8j.gif","睡了拜拜":"eufams.gif","有一丁点害羞":"sto3ob.gif","撸袖子冲":"igsolv.jpeg","拜托拜托":"yns5x8.jpg","我要当废物":"ypphrr.jpeg","我投降":"uaseh3.jpeg","等我有钱了":"3pie3n.png","滑跪道歉":"aw00em.jpeg","【可爱小狗】我来咯":"cjq0ng.jpeg","【可爱】好的呀":"8iixex.gif","【可爱】大笑":"b7ib9u.gif","【可爱】道歉":"dwvb5k.gif","【可爱】给你我的心":"ouvm3g.gif","【可爱】呐":"9j1gia.gif","【可爱】嗯嗯":"92ffxx.gif","【可爱】生气":"hwznad.gif","【可爱】委屈":"kdlm6b.gif","【可爱】谢谢":"o3caur.gif","【可爱】心碎":"rhawk1.gif","【可爱】兴奋":"fcw3mi.gif","【可爱】爱你":"lv4svp.jpeg","【可爱】鞠躬":"p8wg65.gif","【可爱】哇喔":"snpmwq.gif","【可爱】阴影":"5cjkx3.gif","【可爱】震惊":"d6rmkp.gif","暗中观察":"my92nd.gif","翻滚":"55p5hs.gif","胆子真是肥嘟嘟的":"repo:eu01.webp","红温了":"repo:eu02.webp","啊？":"repo:eu03.webp","震惊猫猫":"repo:eu04.webp","恶语伤咪心":"repo:eu05.webp","吾腹腹":"repo:eu06.webp","干嘛……":"repo:eu07.webp","破防了":"repo:eu08.webp","呵呵":"repo:eu09.webp","若有所思":"repo:eu10.webp","我去！":"repo:eu11.webp","气鼓鼓":"repo:eu12.webp"};
   var STICKER_NAMES = Object.keys(STICKERS);
   function stickerImg(name, cls) {
     var f = STICKERS[name]; if (!f) return '';
+    if (f.indexOf('repo:') === 0) {   // 只在仓库里的那 12 张
+      f = f.slice(5);
+      return '<img class="' + (cls || '') + '" src="' + STK_REPO[0] + f + '" alt="' + esc(name) + '" title="' + esc(name) + '" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=\'' + STK_REPO[1] + f + '\'}">';
+    }
     return '<img class="' + (cls || '') + '" src="https://files.catbox.moe/' + f + '" alt="' + esc(name) + '" title="' + esc(name) + '" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=\'' + STK_FALLBACK + f + '\'}">';
   }
   // 😀 表情包网格（私信和俱乐部共用这一套）：head＝顶上那行字，点一张 → onPick(名字)，菜单随即收起
@@ -763,7 +773,7 @@
   function fmtCNY(n) { var v = Number(n) || 0; return '￥' + v.toLocaleString('en-US'); }
   // ✨ 气泡皮肤（2026-10-09，Fan 定）：商城买 / S. 当礼物送；开场一律原版。玩家拥有第一套之后，
   //    几位有自己风格的人（NPC_SKIN）才换上签名款，其余人和所有陌生人永远原版。存 sb.skins={owned:[],active:''}
-  var SKINS = [['gold', '古典金', 18800], ['moon', '月光银', 11800], ['jade', '翡翠', 13800], ['bubbly', '香槟', 7800], ['velvet', '红丝绒', 15800], ['robin', '知更鸟蓝', 16800], ['lace', '粉色蕾丝', 9800], ['iron', '哥特铁艺', 12800], ['neon', '霓虹', 6800], ['leopard', '豹纹', 5200], ['galaxy', '星河', 19800], ['holo', '全息', 23800], ['bling', '金光闪闪', 39800], ['unicorn', '独角兽', 128000]];
+  var SKINS = [['gold', '古典金', 18800], ['moon', '月光银', 11800], ['jade', '翡翠', 13800], ['bubbly', '香槟', 7800], ['velvet', '红丝绒', 15800], ['robin', '知更鸟蓝', 16800], ['lace', '粉色蕾丝', 9800], ['iron', '哥特铁艺', 12800], ['neon', '霓虹', 6800], ['leopard', '豹纹', 5200], ['galaxy', '星河', 19800], ['holo', '全息', 23800], ['bling', '金光闪闪', 39800], ['unicorn', '独角兽', 128000], ['comic', '漫画对白', 8800], ['frost', '糖霜玻璃', 14800], ['letter', '情书信笺', 12800], ['pixel', '像素心动', 10800], ['berry', '草莓奶油', 11800]];
   var SKIN_BY = {}; for (var _si = 0; _si < SKINS.length; _si++) SKIN_BY[SKINS[_si][0]] = SKINS[_si];
   var NPC_SKIN = { 'SugarElite™': 'gold', '纪思瑶': 'lace', '沈冰月': 'moon', 'Akuma': 'unicorn' };   // Akuma＝镇店独角兽（Fan 10-11：「Akuma老师当然用最贵最fancy的」）
   var NPC_SKIN_ALIAS = { 'S.': 'SugarElite™', 'SugarElite': 'SugarElite™' };
@@ -6144,6 +6154,50 @@
     '#sbnyc-panel .sb-msg.them.sk-unicorn.sk-unicorn{background:linear-gradient(135deg,#fff0f6,#f3ecff 50%,#eafaf6);color:#5c3c6e;box-shadow:0 0 0 1px #f6dcea,0 0 8px rgba(255,170,220,.25);}',
     '#sbnyc-panel .sb-msg.them.sk-unicorn.sk-unicorn .mt{color:#a08ab8;}',
     '#sbnyc-panel .sb-msg.them.sk-unicorn.sk-unicorn::before{color:#ffa3c9;}#sbnyc-panel .sb-msg.them.sk-unicorn.sk-unicorn::after{color:#a9ddff;}',
+    /* —— 12-08 新加的 5 款：漫画对白 / 糖霜玻璃 / 情书信笺 / 像素心动 / 草莓奶油（纯 CSS，不带动画；时间戳 .mt 每款单独上色，黑夜模式下照样看得清）—— */
+    /* 漫画对白：粗黑描边、3px 硬阴影、黑边小尾巴；你=樱花粉，TA=奶油纸。黑夜模式里黑影子看不见，换成浅色硬阴影 */
+    '#sbnyc-panel .sb-msg.sk-comic.sk-comic{background:#ffb3c6;color:#1d1b1a;border:2.2px solid #1d1b1a;border-radius:18px;box-shadow:3px 3px 0 #1d1b1a;font-weight:500;margin-right:11px;}',
+    '#sbnyc-panel .sb-msg.sk-comic.sk-comic .mt{color:#7a3f52;}',
+    '#sbnyc-panel .sb-msg.sk-comic.sk-comic::before{content:"";opacity:1;width:0;height:0;right:-11.5px;bottom:6px;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #1d1b1a;}',
+    '#sbnyc-panel .sb-msg.sk-comic.sk-comic::after{content:"";opacity:1;width:0;height:0;right:-7px;bottom:8.5px;border-style:solid;border-width:4.5px 0 4.5px 7px;border-color:transparent transparent transparent #ffb3c6;}',
+    '#sbnyc-panel .sb-msg.them.sk-comic.sk-comic{background:#fff7d1;margin-right:0;margin-left:11px;}',
+    '#sbnyc-panel .sb-msg.them.sk-comic.sk-comic .mt{color:#8a7a45;}',
+    '#sbnyc-panel .sb-msg.them.sk-comic.sk-comic::before{right:auto;left:-11.5px;border-width:7px 11px 7px 0;border-color:transparent #1d1b1a transparent transparent;}',
+    '#sbnyc-panel .sb-msg.them.sk-comic.sk-comic::after{right:auto;left:-7px;border-width:4.5px 7px 4.5px 0;border-color:transparent #fff7d1 transparent transparent;}',
+    '#sbnyc-panel.night .sb-msg.sk-comic.sk-comic{box-shadow:3px 3px 0 rgba(255,255,255,.32);}',
+    /* 糖霜玻璃：你=粉紫磨砂玻璃，顶上一道高光；TA=透白磨砂 */
+    '#sbnyc-panel .sb-msg.sk-frost.sk-frost{background:linear-gradient(160deg,rgba(255,206,226,.93),rgba(222,204,255,.9));-webkit-backdrop-filter:blur(6px) saturate(1.3);backdrop-filter:blur(6px) saturate(1.3);color:#5b2850;border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,inset 0 -8px 12px rgba(255,255,255,.32),0 4px 12px rgba(196,130,190,.3);padding-top:10px;}',
+    '#sbnyc-panel .sb-msg.sk-frost.sk-frost .mt{color:#96628c;}',
+    '#sbnyc-panel .sb-msg.sk-frost.sk-frost::before{content:"";top:4px;left:9px;width:38%;height:4px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,.95),rgba(255,255,255,0));opacity:1;}',
+    '#sbnyc-panel .sb-msg.sk-frost.sk-frost::after{content:"❅";color:#fff;bottom:-8px;right:8px;font-size:13px;text-shadow:0 0 4px rgba(214,140,200,.9),0 0 1px #c77fb4;}',
+    '#sbnyc-panel .sb-msg.them.sk-frost.sk-frost{background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(236,243,255,.9));color:#353a58;box-shadow:inset 0 1px 0 #fff,inset 0 -8px 12px rgba(220,230,255,.4),0 3px 10px rgba(120,140,200,.2);}',
+    '#sbnyc-panel .sb-msg.them.sk-frost.sk-frost .mt{color:#7a82a8;}',
+    '#sbnyc-panel .sb-msg.them.sk-frost.sk-frost::after{text-shadow:0 0 4px rgba(140,170,240,.9),0 0 1px #8aa6e8;}',
+    /* 情书信笺：你=蜜桃色横格信纸＋粉色和纸胶带＋火漆小心；TA=奶白横格纸＋红色页边线＋薄荷胶带 */
+    '#sbnyc-panel .sb-msg.sk-letter.sk-letter{background:repeating-linear-gradient(180deg,transparent 0 19px,rgba(196,98,98,.2) 19px 20px) 0 7px,linear-gradient(180deg,#ffece6,#fdddd4);color:#6a2b2f;border:1px solid #efc2b6;border-radius:6px 6px 3px 6px!important;line-height:20px;padding:8px 13px 9px;font-family:"Kaiti SC","STKaiti","KaiTi","Kaiti",serif;font-size:14px;font-weight:400;box-shadow:0 2px 0 #f6d2c8,0 4px 10px rgba(190,110,100,.18);}',
+    '#sbnyc-panel .sb-msg.sk-letter.sk-letter .mt{color:#a8645e;}',
+    '#sbnyc-panel .sb-msg.sk-letter.sk-letter::before{content:"";top:-5px;left:10px;width:28px;height:10px;transform:rotate(-7deg);background:repeating-linear-gradient(45deg,rgba(255,140,170,.9) 0 4px,rgba(255,206,218,.9) 4px 8px);border-radius:1px;box-shadow:0 1px 1px rgba(0,0,0,.08);opacity:1;}',
+    '#sbnyc-panel .sb-msg.sk-letter.sk-letter::after{content:"♥";bottom:-7px;right:8px;width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f2808f,#c8324c);color:#ffd9de;font-size:9px;line-height:15px;text-align:center;box-shadow:0 1px 2px rgba(120,20,40,.35);opacity:1;}',
+    '#sbnyc-panel .sb-msg.them.sk-letter.sk-letter{background:linear-gradient(90deg,transparent 0 8px,rgba(226,110,110,.4) 8px 9px,transparent 9px),repeating-linear-gradient(180deg,transparent 0 19px,rgba(100,140,205,.24) 19px 20px) 0 7px,#fffdf5;color:#383848;border-color:#ebe2cc;border-radius:6px 6px 6px 3px!important;padding-left:16px;box-shadow:0 2px 0 #f1ead8,0 4px 10px rgba(140,130,100,.14);}',
+    '#sbnyc-panel .sb-msg.them.sk-letter.sk-letter .mt{color:#8b8796;}',
+    '#sbnyc-panel .sb-msg.them.sk-letter.sk-letter::before{background:repeating-linear-gradient(45deg,rgba(120,205,180,.9) 0 4px,rgba(200,240,226,.9) 4px 8px);}',
+    '#sbnyc-panel .sb-msg.them.sk-letter.sk-letter::after{background:radial-gradient(circle at 35% 30%,#9cb8ec,#5a7cc4);color:#e6eeff;}',
+    /* 像素心动：你=粉色八位机像素框＋角上一颗像素心；TA=淡紫像素框 */
+    '#sbnyc-panel .sb-msg.sk-pixel.sk-pixel{background:#ff94c2;color:#fff;border-radius:0!important;margin:5px 3px;text-shadow:1px 1px 0 #c0407a;font-weight:600;letter-spacing:.3px;box-shadow:0 -3px 0 0 #b23a72,0 3px 0 0 #b23a72,-3px 0 0 0 #b23a72,3px 0 0 0 #b23a72,inset -3px -3px 0 0 #e8679f,inset 3px 3px 0 0 #ffc6e0;}',
+    '#sbnyc-panel .sb-msg.sk-pixel.sk-pixel .mt{color:#8e2257;text-shadow:none;}',
+    '#sbnyc-panel .sb-msg.sk-pixel.sk-pixel::before{content:"";top:-11px;left:8px;width:2px;height:2px;background:transparent;opacity:1;box-shadow:2px 0 #ff3d8b,4px 0 #ff3d8b,8px 0 #ff3d8b,10px 0 #ff3d8b,0 2px #ff3d8b,2px 2px #fff,4px 2px #ff3d8b,6px 2px #ff3d8b,8px 2px #ff3d8b,10px 2px #ff3d8b,12px 2px #ff3d8b,0 4px #ff3d8b,2px 4px #ff3d8b,4px 4px #ff3d8b,6px 4px #ff3d8b,8px 4px #ff3d8b,10px 4px #ff3d8b,12px 4px #ff3d8b,2px 6px #ff3d8b,4px 6px #ff3d8b,6px 6px #ff3d8b,8px 6px #ff3d8b,10px 6px #ff3d8b,4px 8px #ff3d8b,6px 8px #ff3d8b,8px 8px #ff3d8b,6px 10px #ff3d8b;}',
+    '#sbnyc-panel .sb-msg.sk-pixel.sk-pixel::after{content:"";bottom:-7px;right:9px;width:2px;height:2px;background:#ffe066;opacity:1;box-shadow:0 -2px #ffe066,0 2px #ffe066,-2px 0 #ffe066,2px 0 #ffe066;}',
+    '#sbnyc-panel .sb-msg.them.sk-pixel.sk-pixel{background:#f3f0ff;color:#3b3366;text-shadow:none;box-shadow:0 -3px 0 0 #6d61b8,0 3px 0 0 #6d61b8,-3px 0 0 0 #6d61b8,3px 0 0 0 #6d61b8,inset -3px -3px 0 0 #dcd5f6,inset 3px 3px 0 0 #fff;}',
+    '#sbnyc-panel .sb-msg.them.sk-pixel.sk-pixel .mt{color:#7468b8;}',
+    '#sbnyc-panel .sb-msg.them.sk-pixel.sk-pixel::before{box-shadow:2px 0 #8a7be3,4px 0 #8a7be3,8px 0 #8a7be3,10px 0 #8a7be3,0 2px #8a7be3,2px 2px #fff,4px 2px #8a7be3,6px 2px #8a7be3,8px 2px #8a7be3,10px 2px #8a7be3,12px 2px #8a7be3,0 4px #8a7be3,2px 4px #8a7be3,4px 4px #8a7be3,6px 4px #8a7be3,8px 4px #8a7be3,10px 4px #8a7be3,12px 4px #8a7be3,2px 6px #8a7be3,4px 6px #8a7be3,6px 6px #8a7be3,8px 6px #8a7be3,10px 6px #8a7be3,4px 8px #8a7be3,6px 8px #8a7be3,8px 8px #8a7be3,6px 10px #8a7be3;}',
+    '#sbnyc-panel .sb-msg.them.sk-pixel.sk-pixel::after{background:#7fd6ff;box-shadow:0 -2px #7fd6ff,0 2px #7fd6ff,-2px 0 #7fd6ff,2px 0 #7fd6ff;}',
+    /* 草莓奶油：你=草莓牛奶粉，顶上挂一圈奶油、角上一颗小草莓；TA=奶油底，顶上挂粉色草莓酱 */
+    '#sbnyc-panel .sb-msg.sk-berry.sk-berry{background:radial-gradient(circle at 7px 1px,#fff8ef 5.5px,transparent 6px) 0 0/19px 12px repeat-x,linear-gradient(#fff8ef,#fff8ef) 0 0/100% 3px no-repeat,linear-gradient(180deg,#ffb4c6,#ff97b1);color:#5c1229;border:1px solid #ffd3dd;padding-top:13px;box-shadow:inset 0 -3px 6px rgba(255,255,255,.25),0 3px 10px rgba(240,110,140,.28);}',
+    '#sbnyc-panel .sb-msg.sk-berry.sk-berry .mt{color:#93354f;}',
+    '#sbnyc-panel .sb-msg.sk-berry.sk-berry::after{content:"";bottom:-6px;right:9px;width:12px;height:13px;border-radius:50% 50% 50% 50%/40% 40% 62% 62%;opacity:1;background:radial-gradient(circle at 32% 45%,#ffe9a6 .9px,transparent 1.3px),radial-gradient(circle at 66% 52%,#ffe9a6 .9px,transparent 1.3px),radial-gradient(circle at 48% 76%,#ffe9a6 .9px,transparent 1.3px),linear-gradient(180deg,#ff5a78,#d9234b);box-shadow:inset 0 3px 0 #63c06f,0 1px 2px rgba(150,20,50,.3);}',
+    '#sbnyc-panel .sb-msg.sk-berry.sk-berry::before{content:"";top:2px;right:12px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.85;box-shadow:-9px 2px 0 -1px rgba(255,255,255,.7);}',
+    '#sbnyc-panel .sb-msg.them.sk-berry.sk-berry{background:radial-gradient(circle at 7px 1px,#ffadc0 5.5px,transparent 6px) 0 0/19px 12px repeat-x,linear-gradient(#ffadc0,#ffadc0) 0 0/100% 3px no-repeat,linear-gradient(180deg,#fffaf3,#fff0e6);color:#5a3434;border-color:#f8dccf;box-shadow:inset 0 -3px 6px rgba(255,255,255,.5),0 3px 10px rgba(200,140,120,.18);}',
+    '#sbnyc-panel .sb-msg.them.sk-berry.sk-berry .mt{color:#a5736a;}',
     /* 连发：新落地的 TA 的气泡依次淡入 */
     '@keyframes sbnycPop{from{opacity:0;transform:translateY(6px) scale(.97);}to{opacity:1;transform:none;}}',
     '#sbnyc-panel .sb-msg.sb-new{animation:sbnycPop .38s cubic-bezier(.34,1.56,.64,1) both;}',
