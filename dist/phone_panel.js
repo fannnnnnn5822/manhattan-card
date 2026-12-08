@@ -6380,6 +6380,40 @@
     '#sbnyc-panel .sb-vs button.vs-unblk[disabled]{opacity:.55;cursor:default;}',
     '#sbnyc-panel .sb-vs-set .sb-vs-quit{display:block;margin-top:8px;padding-top:7px;border-top:.5px dashed var(--line);}',
     '#sbnyc-panel .sb-vs-set .sb-vs-quit button{background:none;border:none;box-shadow:none;padding:2px 0;margin:0;color:var(--red);-webkit-text-fill-color:var(--red);font-size:12px;cursor:pointer;font-family:var(--font-sans);text-decoration:underline;text-underline-offset:3px;}',
+    // ── 🎭 小号（2026-12-09）：跟着面板的纸色变量走（白天奶油纸、夜里墨色）。认得出是小号的三处：名字后面一个描边的「小号」、
+    //    页头底下一道金色虚线、自己这边的气泡换成描金边的纸色（大号是金色实心）；列表里那一条的头像角上一只小面具 ──
+    '#sbnyc-panel .alt-g{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--gold);border-radius:999px;font-family:var(--font-cn);font-size:10px;line-height:15px;font-weight:500;letter-spacing:1px;color:var(--gold);vertical-align:2px;text-transform:none;white-space:nowrap;}',
+    '#sbnyc-panel .alt-ch{border-bottom:1px dashed var(--gold);}',
+    '#sbnyc-panel .alt-ch .sb-ch-name small{display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:1px;min-width:0;}',
+    '#sbnyc-panel .alt-ch .sb-ch-name small span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+    '#sbnyc-panel .alt-av{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:16px;height:16px;border-radius:50%;background:var(--paper-3);background-size:cover;background-position:center;border:.5px solid var(--gold);color:var(--gold);font-family:var(--font-cn);font-size:9px;font-weight:600;letter-spacing:0;line-height:1;}',
+    '#sbnyc-panel .alt-av.big{width:40px;height:40px;font-size:16px;}',
+    '#sbnyc-panel .alt-page .alt-tip{align-self:center;display:flex;align-items:flex-start;gap:7px;max-width:92%;margin:2px 0 8px;padding:8px 12px;border:1px dashed var(--gold);border-radius:12px;background:var(--paper-2);color:var(--ink-sub);font-family:var(--font-cn);font-size:11.5px;line-height:1.65;}',
+    '#sbnyc-panel .alt-page .alt-tip .sb-ico{flex-shrink:0;margin-top:2px;color:var(--gold);}',
+    '#sbnyc-panel .alt-page .sb-msg.me:not(.sticker){background:var(--paper-2);color:var(--ink);border:1px solid var(--gold);font-weight:400;}',
+    '#sbnyc-panel .alt-page .sb-msg.me:not(.sticker) .mt{color:var(--ink-faint);}',
+    '#sbnyc-panel .alt-page .sb-msg.voice.me .sb-vc-txt{border-top-color:var(--line);}',
+    '#sbnyc-panel .alt-page .sb-msg.alt-rq{margin:6px 0;padding:6px 14px;max-width:90%;border-radius:999px;background:var(--paper-3);color:var(--ink-sub);font-family:var(--font-cn);font-size:11.5px;letter-spacing:.5px;line-height:1.6;}',
+    '#sbnyc-panel .alt-page .sb-msg.alt-rq.no{background:transparent;border:1px solid var(--red);color:var(--red);border-radius:14px;}',
+    '#sbnyc-panel .alt-page .sb-msg.alt-err{color:var(--red);font-size:11px;letter-spacing:.5px;line-height:1.6;}',
+    // 列表里小号那一条
+    '#sbnyc-panel .sb-altrow .alt-rava{position:relative;overflow:visible;}',
+    '#sbnyc-panel .sb-altrow .alt-mk{position:absolute;right:-3px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--gold);display:flex;align-items:center;justify-content:center;border:1px solid var(--paper);font-style:normal;}',
+    '#sbnyc-panel .sb-altrow .alt-tags{font-family:var(--font-cn);font-size:10px;letter-spacing:.5px;text-transform:none;font-weight:500;}',
+    // 申请弹窗
+    '#sbnyc-panel .alt-form .alt-prev{display:flex;align-items:center;gap:10px;margin:10px 0 6px;padding:10px 12px;border:1px dashed var(--gold);border-radius:14px;background:var(--paper);}',
+    '#sbnyc-panel .alt-form .alt-prev b{display:block;font-family:var(--font-cn);font-size:14px;color:var(--ink);font-weight:600;word-break:break-all;}',
+    '#sbnyc-panel .alt-form .alt-prev small{display:block;font-family:var(--font-cn);font-size:11px;color:var(--ink-faint);margin-top:2px;}',
+    '#sbnyc-panel .alt-form .alt-lb{display:block;margin:10px 0 5px;font-family:var(--font-cn);font-size:12px;color:var(--ink-sub);letter-spacing:1px;}',
+    '#sbnyc-panel .alt-form input.alt-in{-webkit-appearance:none;appearance:none;display:block;width:100%;box-sizing:border-box;margin:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;font-family:var(--font-cn);background:var(--paper);color:var(--ink);-webkit-text-fill-color:var(--ink);caret-color:var(--gold);outline:none;box-shadow:none;height:auto;color-scheme:light;opacity:1;}',
+    '#sbnyc-panel.night .alt-form input.alt-in{color-scheme:dark;}',
+    '#sbnyc-panel .alt-form input.alt-in:focus{border-color:var(--gold);}',
+    '#sbnyc-panel .alt-form input.alt-in::placeholder{color:var(--ink-faint);-webkit-text-fill-color:var(--ink-faint);opacity:1;}',
+    '#sbnyc-panel .alt-form .alt-pills{display:flex;gap:6px;flex-wrap:wrap;}',
+    '#sbnyc-panel .alt-form .alt-pills button{-webkit-appearance:none;appearance:none;margin:0;flex:0 0 auto;padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink-sub);font-family:var(--font-cn);font-size:12px;letter-spacing:.5px;cursor:pointer;box-shadow:none;}',
+    '#sbnyc-panel .alt-form .alt-pills button.on{border-color:var(--gold);color:var(--gold);background:var(--paper);}',
+    '#sbnyc-panel .alt-form .alt-ferr{font-family:var(--font-cn);font-size:11.5px;color:var(--red);line-height:1.6;margin-top:6px;}',
+    '#sbnyc-panel .alt-form .alt-ferr:empty{display:none;}',
     // ── 📱 查岗（PK_APP，2026-12-08）：页底、名单、TA 的手机都跟着面板的纸色变量走（白天奶油纸、夜里墨色，金色点缀）；
     //    锁屏是 TA 那部手机本身，白天夜里一个样：墨色玻璃 + 一点 TA 的色相 + 金色的锁 ──
     '#sbnyc-panel .sb-abtn.pk-entry{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;padding-left:4px;padding-right:4px;}',
@@ -6822,7 +6856,7 @@
     }
     return n;
   }
-  function totalUnread() { return (state && state.npcs) ? countUnread(state.npcs) : 0; }
+  function totalUnread() { return ((state && state.npcs) ? countUnread(state.npcs) : 0) + altUnread(); }   // 🎭 小号的未读也算
   function updateBadge(vsLive) {
     var vn = vesperUnread(vsLive);   // 刀13
     var n = totalUnread() + vn;   // ✦ 暮星的未读（不在那条对话页时）也让悬浮球亮红点；开关关着时恒为 0
@@ -6932,7 +6966,8 @@
     var entries = []; for (var n in npcs) { if (!npcs.hasOwnProperty(n)) continue; var npc = npcs[n]; if (!npc.unlocked && !npc.persistent && (npc.unread || 0) <= 0 && !npc.engaged) continue; if (npc.muted && !(npc.dm_history && npc.dm_history.length) && (npc.unread || 0) <= 0 && !npc.engaged) continue; entries.push(npc); }
     // 通讯录常驻标题栏：不在列表里的人（David/神父这种没主动来过的）也能被你先撩
     var head = '<div class="sb-sec" style="display:flex;justify-content:space-between;align-items:center;">iMessage<span class="sb-newdm" id="sbnyc-new-dm">通讯录 ›' + (bookHasNew() ? '<i class="nd"></i>' : '') + '</span></div>';
-    if (!entries.length) return head;
+    var altOrph = altOrphanRows(entries);   // 🎭 小号：大号那一条不在列表里的小号
+    if (!entries.length && !altOrph) return head;
     // 微信式：📌置顶的在最上（带淡底色），其余按最新消息排（老的时分字符串做兜底）
     entries.sort(function (a, b) {
       var pa = a.pinned ? 1 : 0, pb = b.pinned ? 1 : 0;
@@ -6960,8 +6995,9 @@
       // 🔕 免打扰的群：红角标换成一个小灰点（占原来角标的位置，知道有动静就行）
       if (npc.unread > 0) h += quiet ? '<span class="sb-dnd-dot"></span>' : '<span class="sb-badge">' + npc.unread + '</span>';
       h += '</div>';
+      h += altRowHtml(npc.name);   // 🎭 小号那一条紧跟在 TA 大号那一条后面
     }
-    h += '</div>'; return h;
+    h += altOrph + '</div>'; return h;
   }
   // 📅 行程 todolist（User 许愿的交互）：左边⭕打勾完成、点文字=编辑、右边✕=删除；私信约好的事自动进来
   function renderSchedule(sch) {
@@ -7052,6 +7088,7 @@
     }
     var rows = root.querySelectorAll('.sb-dmrow');
     for (var i = 0; i < rows.length; i++) { (function (r) { r.addEventListener('click', function () { var n = r.getAttribute('data-name'); if (n && npcs[n]) openChat(n, npcs[n]); }); })(rows[i]); }
+    bindAltRows(root);   // 🎭 小号那一条：点开小号的聊天
     // 📅 到点的行程（玩家 10-14 问：约好时间、到点刷新对方不主动发消息）：刷新时把「现在该发生的约」写进 reason，
     // 不然生成器只看到一张行程表，不知道现在就是那个钟点
     var dueSchedNote = function () {
@@ -7451,6 +7488,7 @@
     else if (currentPage === 'remote') openRemote();   // 🎛 他开/关/送了 → 遥控页跟着变
     else if (currentPage === 'swipe') { if (!_sw.drag && !_sw.anim) openSwipe(); }
     else if (currentPage === 'peek' || (currentPage && currentPage.indexOf('peek:') === 0)) pkReopen();   // 📱 查岗：存档变了 / TA 的手机翻好了 → 跟着重画（滚动位置留着）   // 🃏 正在拖/卡片在飞的时候不重画（会把手里那张卡打回原位）
+    else if (currentPage && currentPage.indexOf('alt:') === 0) openAltChat(currentPage.slice(4));   // 🎭 小号的聊天（输入框里的字会原样放回）
     else if (currentPage === 'vesper') { if (!_ves.editing) openVesper(); }   // ✦ 编辑框开着时不重画（会冲掉正在打的字）
     else if (currentPage && currentPage.indexOf('vesper:line:') === 0) openVesperLine(currentPage.slice(12));   // ✦ 和真人的对话页（输入框里的字会原样放回）
     else if (currentPage === 'vesper:ask') {}   // ✦ 正在写第一句：不重画
@@ -8578,6 +8616,386 @@
     else if (act === 'down') pkLeave();
   }
 
+
+  // ══════════════════════════════════════════════════════════════════════
+  // 🎭 小号（2026-12-09）：换一个陌生网友的身份，去加私信通讯录里的人
+  // ══════════════════════════════════════════════════════════════════════
+  // 玩法：和 TA 的私信 ➕ →「用小号加 TA」→ 网名（必填）、头像（可选：网名第一个字 / 相册里选一张）、一句验证消息 → 一次请求，
+  //   TA 照自己的性子决定通不通过：通过＝灰字「你已添加了 TA」＋ TA 的头一两句；没通过＝灰字「对方没有通过你的好友申请：『TA 回的那句』」，
+  //   可以再申请，下一次请求带上前几次被拒的验证消息和 TA 回的话（TA 记得自己拒过这个人）。
+  // 存档 sb.alt[联系人名] = { nick, av（头像：压成 96px 小图的 dataURL，可空）, st:''（还没申请完）/'ok'/'no', rj:[{hi, why}]（最近 ALT_RJ 次被拒）,
+  //   h:[消息]（和私信同一种消息：sender/time/ts/type/content/zh/gameDay，最多 ALT_KEEP 条）, unread, ts }，只在这个聊天里。
+  // 和大号分开存：不进 sb.npcs。私信那一套（注入正文的私信备忘、隐形手机记录、楼层气泡、S. 看到的那份状态、建档、查岗、通话）都只读 sb.npcs，
+  //   所以正文和 S. 都不知道这个小号。回复走 sb_request_alt {nonce, name, op:'hello'|'chat', hi} → 生成器拼小号自己的提示词
+  //   （TA 的人设和最近的正文只当 TA 自己的生活；不带大号的私信、不带玩家的名字和人设）→ 回 sb_alt_result，这里落账。
+  // 小号里没有钱：➕ 里只有表情包、照片、语音；TA 回来的转账 / 红包 / 礼物，生成器那边就不收。
+  // 谁能加：私信列表里的人。S.（管家）、L.（只写信，没有账号）、群、暮星来的人（背后是真人）没有这一项。
+  // 删掉小号＝和小号的聊天一起删，大号不动；大号那个人整个从通讯录里删掉时，小号跟着删（固定联系人只清记录，小号留着）。
+  // 联系人超过上限、生成器自动清人的时候（pruneContacts），开了小号的人和置顶的一样不清。
+  var ALT_KEEP = 200, ALT_RJ = 3, ALT_NICK_MAX = 16, ALT_HI_MAX = 40;
+  var ALT_WAIT_MS = 300000;      // 生成器五分钟没回音（脚本没装上、模型卡住）：先放开；回来晚了照样收下
+  var ALT_SKIP = ['SugarElite™', 'L.'];
+  var ALT_AV_RE = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+  // 界面状态（只在内存里）：busy＝在等谁回；nonce＝这一次请求的编号；wait＝{编号: {name, op, hi}} 发出去还没回来的；err＝{name, msg}
+  var _alt = { busy: '', nonce: '', wait: {}, to: 0, err: null };
+  var ALT_FAIL = {
+    busy: '上一条小号消息还在等回音，等它回来再发。',
+    nocontact: '通讯录里已经没有这个人了。',
+    noalt: '这个小号已经删掉了。',
+    nodata: '手机还没有数据：先填开场表单并提交。',
+    empty: 'AI 没回（可能卡住了，或者回来是空的）。',
+    refused: '模型不肯写这一段。换个模型再试，或者去 ⚙️ 设置打开「防豆包软回避」。',
+    error: '出错了。'
+  };
+  function altDn(name) { return String(name == null ? '' : name); }
+  // 谁能用小号加：私信通讯录里的人（群、S.、L.、暮星来的人不行）
+  function altCan(name) {
+    var n = npcOf(name);
+    return !!(n && !n.isGroup && !n.vesper && ALT_SKIP.indexOf(name) === -1);
+  }
+  function altAll() { var a = state && state.alt; return (a && typeof a === 'object' && !Array.isArray(a)) ? a : {}; }
+  function altOf(name) {
+    var a = altAll()[name];
+    if (!a || typeof a !== 'object' || !a.nick || !altCan(name)) return null;
+    return {
+      name: name, nick: String(a.nick), av: ALT_AV_RE.test(String(a.av || '')) ? String(a.av) : '',
+      st: (a.st === 'ok' || a.st === 'no') ? a.st : '', rj: Array.isArray(a.rj) ? a.rj : [],
+      h: Array.isArray(a.h) ? a.h.filter(function (m) { return m && typeof m === 'object'; }) : [], unread: +a.unread || 0, ts: +a.ts || 0
+    };
+  }
+  function altUnread() { var a = altAll(), n = 0; for (var k in a) { if (!a.hasOwnProperty(k)) continue; var x = altOf(k); if (x) n += x.unread; } return n; }
+  // 小号存档：镜像和变量各改一份（fn 对两边各跑一次，别共用对象）
+  function altMut(fn) {
+    var run = function (sb) {
+      if (!sb) return;
+      if (!sb.alt || typeof sb.alt !== 'object' || Array.isArray(sb.alt)) sb.alt = {};
+      fn(sb.alt);
+    };
+    run(state);
+    return SBupdate(function (v) { if (v && v.sb) run(v.sb); return v; });
+  }
+  function altPush(name, msgs, unread) {
+    var js = JSON.stringify(msgs || []);
+    return altMut(function (A) {
+      var a = A[name]; if (!a) return;
+      if (!Array.isArray(a.h)) a.h = [];
+      a.h = a.h.concat(JSON.parse(js));
+      if (a.h.length > ALT_KEEP) a.h = a.h.slice(-ALT_KEEP);
+      if (unread) a.unread = (+a.unread || 0) + unread;
+      a.ts = Date.now();
+    });
+  }
+  function altNewMsg(sender, type, content, extra) {
+    var m = { sender: sender, time: nowT(), ts: Date.now(), type: type || 'text', content: String(content == null ? '' : content), gameDay: (state && state.game && state.game.day) || 1 };
+    if (extra) for (var k in extra) { if (extra.hasOwnProperty(k)) m[k] = extra[k]; }
+    return m;
+  }
+  function altForget(name) {
+    if (altAll()[name]) altMut(function (A) { delete A[name]; });
+    for (var k in _alt.wait) { if (_alt.wait.hasOwnProperty(k) && _alt.wait[k].name === name) delete _alt.wait[k]; }   // 在路上的那一次回来对不上编号，丢
+    if (_alt.busy === name) { clearTimeout(_alt.to); _alt.busy = ''; _alt.nonce = ''; }
+    if (_alt.err && _alt.err.name === name) _alt.err = null;
+  }
+  function altReset() { clearTimeout(_alt.to); _alt.busy = ''; _alt.nonce = ''; _alt.wait = {}; _alt.err = null; }
+  function altViewing(name) { return chatEl.style.display !== 'none' && currentPage === 'alt:' + name; }
+  function altRerender(name) {
+    if (altViewing(name)) openAltChat(name);
+    else if (chatEl.style.display === 'none' && state) render();
+    try { updateBadge(); } catch (e) {}
+  }
+  // 头像：有图贴图，没图写网名第一个字
+  function altIni(s) {
+    s = String(s || '').trim(); if (!s) return '?';
+    var c0 = s.charCodeAt(0);
+    return (c0 >= 0xD800 && c0 <= 0xDBFF && s.length > 1) ? s.slice(0, 2) : s.charAt(0).toUpperCase();
+  }
+  function altAvaHtml(nick, av, cls) {
+    var ok = ALT_AV_RE.test(String(av || ''));
+    return '<span class="alt-av' + (cls ? ' ' + cls : '') + (ok ? ' img' : '') + '"' + (ok ? ' style="background-image:url(' + av + ')"' : '') + '>' + (ok ? '' : esc(altIni(nick))) + '</span>';
+  }
+  // 相册里选的图：裁成正方形、压成 96px 的 jpeg（存进聊天变量，几 KB）
+  function altPickAvatar(file) {
+    return new Promise(function (res, rej) {
+      if (!file || !/^image\//.test(String(file.type || ''))) { rej(new Error('选一张图片')); return; }
+      if (file.size > 8 * 1024 * 1024) { rej(new Error('图片太大——请用 8MB 以下的')); return; }
+      var rd = new FileReader();
+      rd.onerror = function () { rej(new Error('图片读取失败——换一张试试')); };
+      rd.onload = function () {
+        var img = new Image();
+        img.onerror = function () { rej(new Error('这张图打不开——换一张试试')); };
+        img.onload = function () {
+          try {
+            var S = 96, cv = DOC.createElement('canvas'); cv.width = S; cv.height = S;
+            var w = img.naturalWidth || img.width, hh = img.naturalHeight || img.height, s = Math.min(w, hh);
+            cv.getContext('2d').drawImage(img, (w - s) / 2, (hh - s) / 2, s, s, 0, 0, S, S);
+            res(cv.toDataURL('image/jpeg', 0.82));
+          } catch (e) { rej(new Error('图片处理失败——换一张试试')); }
+        };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(file);
+    });
+  }
+  function altClean(s, max) { return String(s == null ? '' : s).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, max); }
+
+  // ─── 申请弹窗：网名、头像、验证消息 ───
+  function altForm(name) {
+    if (!altCan(name)) return;
+    var old = screenEl.querySelector('.vs-cfm'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var picked = '';
+    var box = DOC.createElement('div');
+    box.className = 'vs-cfm alt-form';
+    box.innerHTML = '<div class="vs-in-card" role="dialog">' +
+      '<div class="vs-cfm-t">用小号加 ' + esc(altDn(name)) + '</div>' +
+      '<div class="vs-in-body"><p>换一个陌生人的身份去加 TA，TA 不知道是你。和小号的聊天单独一条，大号这边一点不受影响。</p></div>' +
+      '<div class="alt-prev"></div>' +
+      '<label class="alt-lb">网名（必填）</label><input class="alt-in" data-k="nick" maxlength="' + ALT_NICK_MAX + '" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" placeholder="TA 看到的名字">' +
+      '<label class="alt-lb">头像</label><div class="alt-pills"><button type="button" class="on" data-av="">网名第一个字</button><button type="button" data-av="file">从相册选一张</button></div>' +
+      '<input type="file" accept="image/*" class="alt-file" style="display:none">' +
+      '<label class="alt-lb">加好友时说的话</label><input class="alt-in" data-k="hi" maxlength="' + ALT_HI_MAX + '" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" placeholder="你好，可以认识一下吗">' +
+      '<div class="vs-gate alt-ferr"></div>' +
+      '<div class="vs-in-b"><button type="button" class="vs-cfm-no">算了</button><button type="button" class="vs-cfm-yes">发送好友申请</button></div></div>';
+    screenEl.appendChild(box);
+    var nickIn = box.querySelector('[data-k="nick"]'), hiIn = box.querySelector('[data-k="hi"]'), fileIn = box.querySelector('.alt-file'), err = box.querySelector('.alt-ferr');
+    var prev = function () {
+      var n = altClean(nickIn.value, ALT_NICK_MAX);
+      box.querySelectorAll('.alt-pills button').forEach(function (b) { b.classList.toggle('on', !b.getAttribute('data-av') === !picked); });
+      box.querySelector('.alt-prev').innerHTML = altAvaHtml(n || '?', picked, 'big') + '<div><b>' + esc(n || '小号') + '</b><small>TA 看到的是这个</small></div>';
+    };
+    prev();
+    try { nickIn.focus(); } catch (e) {}
+    nickIn.addEventListener('input', function () { err.textContent = ''; prev(); });
+    fileIn.addEventListener('change', function () {
+      var f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!f) return;
+      altPickAvatar(f).then(function (d) { picked = d; err.textContent = ''; prev(); }, function (e) { err.textContent = (e && e.message) || String(e); prev(); });
+    });
+    box.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b) return;
+      if (b.hasAttribute('data-av')) { if (b.getAttribute('data-av')) fileIn.click(); else { picked = ''; prev(); } return; }
+      if (b.classList.contains('vs-cfm-no')) { if (box.parentNode) box.parentNode.removeChild(box); return; }
+      if (!b.classList.contains('vs-cfm-yes')) return;
+      var nick = altClean(nickIn.value, ALT_NICK_MAX), hi = altClean(hiIn.value, ALT_HI_MAX) || '你好';
+      if (!nick) { err.textContent = '网名要填。'; try { nickIn.focus(); } catch (e2) {} return; }
+      if (_alt.busy) { err.textContent = '小号那边还在等 ' + altDn(_alt.busy) + ' 回，等一下再发。'; return; }
+      if (!altCan(name)) { err.textContent = ALT_FAIL.nocontact; return; }
+      if (box.parentNode) box.parentNode.removeChild(box);
+      altMut(function (A) { A[name] = { nick: nick, av: picked, st: '', rj: [], h: [], unread: 0, ts: Date.now() }; });
+      altHello(name, hi);
+    });
+  }
+  // ➕ 里那一项点进来：有小号就进小号的聊天，没有就开申请弹窗
+  function altEnter(name) { if (altOf(name)) openAltChat(name); else altForm(name); }
+  function altDelete(name) {
+    var a = altOf(name); if (!a) return;
+    var ok = true;
+    try { ok = (DOC.defaultView || window).confirm('删掉小号「' + a.nick + '」？\n和小号的聊天记录一起删，大号和 ' + altDn(name) + ' 的聊天不动。'); } catch (e) {}
+    if (!ok) return;
+    var view = altViewing(name);
+    altForget(name);
+    toast('info', '小号「' + a.nick + '」删掉了，大号的聊天还在');
+    if (view) closeChat(); else altRerender(name);
+  }
+
+  // ─── 发：一次请求（先等写队列落账，生成器读到的是最新的存档）───
+  function altFetch(name, op, hi) {
+    if (_alt.busy || !state) return;
+    var mine = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+    _alt.busy = name; _alt.nonce = mine; _alt.wait[mine] = { name: name, op: op, hi: hi || '' }; _alt.err = null;
+    clearTimeout(_alt.to);
+    _alt.to = setTimeout(function () {
+      if (_alt.nonce !== mine || _alt.busy !== name) return;
+      _alt.busy = ''; _alt.nonce = '';
+      _alt.err = { name: name, msg: '等了很久没有回音（模型可能卡住了）。回来晚了也会收下。' };
+      altRerender(name);
+    }, ALT_WAIT_MS);
+    setStatus('🎭 小号：等 ' + altDn(name) + ' 回…');
+    altRerender(name);
+    SBupdate(function (v) { return v; }).then(function () {
+      if (_alt.wait[mine]) SBemit('sb_request_alt', { nonce: mine, name: name, op: op, hi: hi || '' });
+    });
+  }
+  // 好友申请：验证消息照一条自己的气泡存（加上好友以后也是这样留着），TA 的决定是一行灰字
+  function altHello(name, hi) {
+    var a = altOf(name); if (!a || a.st === 'ok') return;
+    if (_alt.busy) { toast('info', '小号那边还在等 ' + altDn(_alt.busy) + ' 回，等一下再发'); return; }
+    altPush(name, [altNewMsg('USER', 'text', hi, { hello: 1 })]);
+    if (!altViewing(name)) openAltChat(name);
+    altFetch(name, 'hello', hi);
+  }
+  // 还不是好友时的输入框：写的是验证消息，「申请」就是发申请；空着点＝上一次没回成的那句再发一次
+  function altApply(name, input) {
+    var a = altOf(name); if (!a || a.st === 'ok') return;
+    var t = altClean(input && input.value, ALT_HI_MAX);
+    if (!t) {
+      var last = a.h.length ? a.h[a.h.length - 1] : null;
+      if (last && last.sender === 'USER' && last.hello && !_alt.busy) { altFetch(name, 'hello', String(last.content || '')); return; }
+      try { input.focus(); } catch (e) {}
+      return;
+    }
+    if (input) input.value = '';
+    altHello(name, t);
+  }
+  function altQueue(name, type, content) {
+    var a = altOf(name); if (!a || a.st !== 'ok') return;
+    var max = type === 'voice' ? 200 : type === 'image' ? 120 : type === 'sticker' ? 40 : 1000;
+    altPush(name, [altNewMsg('USER', type, String(content || '').slice(0, max))]);
+    if (altViewing(name)) openAltChat(name);
+  }
+  function altReply(name) {
+    var a = altOf(name); if (!a || a.st !== 'ok') return;
+    if (_alt.busy) { toast('info', _alt.busy === name ? '还在等 ' + altDn(name) + ' 回…' : '小号那边还在等 ' + altDn(_alt.busy) + ' 回，等一下再发'); return; }
+    altFetch(name, 'chat', '');
+  }
+  // 回来了：成了就落账；没成就在聊天底下留一句为什么，再点一次「发送 / 申请」重来。这一次以前发出去、回来晚了的，成了照样收下
+  function altOnResult(p) {
+    if (!p || !p.nonce || !_alt.wait[p.nonce]) return;
+    var w = _alt.wait[p.nonce], name = w.name, cur = _alt.nonce === p.nonce;
+    delete _alt.wait[p.nonce];
+    if (!cur && !p.ok) return;
+    if (cur) { clearTimeout(_alt.to); _alt.busy = ''; _alt.nonce = ''; }
+    var a = altOf(name), who = altDn(name);
+    if (!a) { altRerender(name); return; }   // 等的时候小号删掉了
+    var view = altViewing(name);
+    if (p.ok) {
+      var msgs = (Array.isArray(p.msgs) ? p.msgs : []).map(altTheirs).filter(Boolean).slice(0, 5), adds = [], no = false;
+      if (w.op === 'hello') {
+        if (a.st === 'ok') { altRerender(name); return; }   // 已经通过了（晚到的那一份不再落）
+        no = !p.pass;
+        var why = altClean(p.why, 40), hiW = altClean(w.hi, ALT_HI_MAX);
+        adds.push(altNewMsg('THEM', 'system', no ? '对方没有通过你的好友申请' + (why ? '：『' + why + '』' : '') : '你已添加了 ' + who + '，现在可以开始聊天了', { rq: 1, no: no ? 1 : 0 }));
+        if (!no) adds = adds.concat(msgs);
+      } else {
+        if (!msgs.length) { _alt.err = { name: name, msg: ALT_FAIL.empty }; altRerender(name); return; }
+        adds = msgs;
+      }
+      _alt.err = null;
+      var js = JSON.stringify(adds), unr = view ? 0 : Math.max(1, msgs.length), hello = w.op === 'hello';
+      altMut(function (A) {   // 一笔写完：通没通过、被拒记录、这一轮的消息、未读（存档里不会出现「通过了、话还没落」的半截）
+        var r = A[name]; if (!r) return;
+        if (hello) { r.st = no ? 'no' : 'ok'; if (no) r.rj = (Array.isArray(r.rj) ? r.rj : []).concat([{ hi: hiW, why: why }]).slice(-ALT_RJ); }
+        r.h = (Array.isArray(r.h) ? r.h : []).concat(JSON.parse(js));
+        if (r.h.length > ALT_KEEP) r.h = r.h.slice(-ALT_KEEP);
+        if (unr) r.unread = (+r.unread || 0) + unr;
+        r.ts = Date.now();
+      });
+      setStatus('🎭 ' + (w.op === 'hello' ? who + (no ? ' 没通过小号的好友申请' : ' 通过了小号的好友申请') : who + ' 回了你的小号'));
+      if (!view) toast('success', '🎭 ' + (w.op === 'hello' ? who + (no ? ' 没通过你小号「' + a.nick + '」的好友申请' : ' 通过了你小号「' + a.nick + '」的好友申请') : who + ' 回了你的小号「' + a.nick + '」'));
+    } else {
+      var em = String(p.msg || '');
+      _alt.err = { name: name, msg: p.kind === 'error' ? (/Too Many|429/i.test(em) ? '主API限额中——稍等半分钟再发，或去⚙️给手机配独立API。' : '出错了：' + em) : (ALT_FAIL[p.kind] || ALT_FAIL.error) };
+      setStatus('⚠️ 小号：' + who + ' 那边没回成');
+    }
+    altRerender(name);
+  }
+  // 生成器交回来的一条：只认文字 / 表情包 / 照片 / 语音（钱和礼物那几种在这里再挡一次）
+  function altTheirs(m) {
+    if (!m || typeof m !== 'object') return null;
+    var type = String(m.type || 'text'), c = String(m.content == null ? '' : m.content).trim();
+    if (['text', 'sticker', 'image', 'voice'].indexOf(type) === -1 || !c) return null;
+    if (type === 'sticker' && !STICKERS[c]) return null;
+    var x = altNewMsg('THEM', type, c.slice(0, type === 'text' ? 600 : 300));
+    if (m.zh && type !== 'sticker') x.zh = String(m.zh).slice(0, 600);
+    return x;
+  }
+
+  // ─── 小号的聊天页 ───
+  function altBubble(m) {
+    if (m.rq) return '<div class="sb-msg system alt-rq' + (m.no ? ' no' : '') + '">' + esc(m.content || '') + '</div>';
+    // 和私信同一个画法；不给名字和下标＝不挂长按菜单（编辑 / 撤回 / 重roll 都是大号那条线的）；自己这边不穿气泡皮肤
+    return renderOneMsg(m, null, null, false, false, false, '').replace(/class="([^"]*)"/, function (m0, c) { return 'class="' + c.replace(/\s+sk-[a-z0-9_-]+/gi, '') + '"'; });
+  }
+  function openAltChat(name) {
+    var a = altOf(name);
+    if (!a) { if (currentPage === 'alt:' + name) closeChat(); return; }
+    var draft = null;
+    if (altViewing(name)) {
+      var oi = chatEl.querySelector('.alt-bar textarea');
+      if (oi) { try { draft = { v: oi.value, s: oi.selectionStart, e: oi.selectionEnd, f: oi.ownerDocument.activeElement === oi }; } catch (e) {} }
+    }
+    try { closeMsgMenu(); } catch (e) {}
+    currentPage = 'alt:' + name; currentChatName = null; _msel = null;
+    if (a.unread) { altMut(function (A) { if (A[name]) A[name].unread = 0; }); a.unread = 0; }
+    var ok = a.st === 'ok', who = altDn(name);
+    var h = '<div class="sb-ch alt-ch"><button class="sb-ch-back">‹</button><div class="sb-ch-name"><b>' + esc(who) + '<span class="alt-g">小号</span></b>' +
+      '<small>' + altAvaHtml(a.nick, a.av, 'mini') + '<span>小号 · ' + esc(a.nick) + '</span></small></div>' +
+      '<button class="sb-ch-del sb-ik alt-del" title="删掉小号（大号不动）">' + sbIcon('trash') + '</button></div>';
+    h += '<div class="sb-msgs alt-page">';
+    h += '<div class="alt-tip">' + sbIcon('mask', 14) + '<span>' + (ok ? 'TA 只当你是网上的陌生人「' + esc(a.nick) + '」。' : '换了个陌生人的身份去加 TA，TA 不知道是你。') + '这里聊的不进正文，大号那边也看不到。</span></div>';
+    var prev = null;
+    a.h.forEach(function (m) {
+      var dv = dividerBetween(prev, m); if (dv) h += dividerHtml(dv);
+      h += altBubble(m); prev = m;
+    });
+    if (_alt.busy === name) h += '<div class="sb-msg them sb-typing">' + esc(who) + ' 正在输入…</div>';
+    else if (_alt.err && _alt.err.name === name) h += '<div class="sb-msg system alt-err">' + esc(_alt.err.msg) + ' 再点一次「' + (ok ? '发送' : '申请') + '」重来。</div>';
+    h += '</div>';
+    h += '<div class="sb-cbar alt-bar">' + (ok ? '<button class="plus" title="表情包 / 照片 / 语音">➕</button>' : '') +
+      '<textarea rows="1" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" maxlength="' + (ok ? 1000 : ALT_HI_MAX) + '" placeholder="' +
+      (ok ? '回车攒消息，可连打几条…' : (a.st === 'no' ? '再写一句验证消息，点「申请」重新加' : '写一句验证消息，点「申请」发送好友申请')) + '"></textarea>' +
+      '<button class="send" title="' + (ok ? '让 ' + esc(who) + ' 回复' : '发送好友申请') + '">' + (ok ? '发送' : '申请') + '</button></div>';
+    chatEl.innerHTML = h; chatEl.style.display = 'flex'; root.style.display = 'none';
+    var input = chatEl.querySelector('.alt-bar textarea'), sendBtn = chatEl.querySelector('.alt-bar .send');
+    if (draft && input && (draft.v || draft.f)) { input.value = draft.v; try { if (draft.f) input.focus(); input.setSelectionRange(draft.s, draft.e); } catch (e) {} }
+    chatEl.querySelector('.sb-ch-back').addEventListener('click', closeChat);
+    chatEl.querySelector('.alt-del').addEventListener('click', function () { altDelete(name); });
+    pinBottom(chatEl.querySelector('.sb-msgs'));
+    if (!ok) {
+      sendBtn.addEventListener('click', function () { altApply(name, input); });
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); altApply(name, input); } });
+      return;
+    }
+    var take = function () { var t = input.value.trim(); input.value = ''; return t; };
+    sendBtn.addEventListener('click', function () { var t = take(); if (t) altQueue(name, 'text', t); altReply(name); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); var t = take(); if (t) altQueue(name, 'text', t); } });
+    chatEl.querySelector('.alt-bar .plus').addEventListener('click', function (ev) {
+      ev.stopPropagation();   // 老规矩：开菜单的点击别冒泡，不然「点菜单外＝收菜单」当场关掉
+      closeMsgMenu();
+      var menu = DOC.createElement('div');
+      menu.className = 'sb-msgmenu';
+      menu.style.left = '24px'; menu.style.right = '24px'; menu.style.top = '30%';
+      menu.innerHTML = '<div style="padding:8px 13px;font-size:11px;color:var(--ink-faint);letter-spacing:1px;">小号「' + esc(a.nick) + '」能发的</div>' +
+        '<button data-pa="sticker">😀 发表情包</button><button data-pa="photo">📷 发照片（自己描述）</button><button data-pa="voice">🎙️ 发语音（自己描述）</button><button data-pa="">✕ 算了</button>';
+      panel.appendChild(menu);
+      menu.addEventListener('click', function (e) {
+        var pk = e.target && e.target.closest && e.target.closest('[data-pa]'); if (!pk) return;
+        var act = pk.getAttribute('data-pa');
+        closeMsgMenu(); _msgMenu = null;
+        if (!act) return;
+        var typed = take(); if (typed) altQueue(name, 'text', typed);   // 输入框里打好的那句先攒进去，顺序和打字的顺序一致
+        if (act === 'sticker') stickerPicker('😀 表情包 · 点一张进待发', function (n) { altQueue(name, 'sticker', n); });
+        else if (act === 'photo') panelPrompt('描述你要发的照片（对方会"看到"这张图）', '').then(function (d) { d = (d || '').trim(); if (d) altQueue(name, 'image', d); });
+        else if (act === 'voice') panelPrompt('这段语音你说了什么？（对方会"听到"）', '').then(function (d) { d = (d || '').trim(); if (d) altQueue(name, 'voice', d); });
+      });
+      _msgMenu = menu;
+    });
+  }
+  // 私信 ➕ 菜单里的那一两项（能加的人才有）
+  function altMenuHtml(name) {
+    if (!altCan(name)) return '';
+    var a = altOf(name);
+    return a ? '<button data-pa="alt">🎭 小号「' + esc(a.nick) + '」' + (a.st === 'ok' ? '的聊天' : (a.st === 'no' ? '（TA 还没通过）' : '（申请中）')) + '</button><button data-pa="altdel">🗑️ 删掉小号（大号不动）</button>'
+      : '<button data-pa="alt">🎭 用小号加 TA（换个陌生人的身份）</button>';
+  }
+  // 消息列表：小号那一条紧跟在 TA 大号那一条后面（名字后面一个描边的「小号」）；大号那一条不在列表里的，排在最后
+  function altRowHtml(name) {
+    var a = altOf(name); if (!a) return '';
+    var last = a.h.length ? a.h[a.h.length - 1] : null, ur = a.unread > 0, who = altDn(name);
+    var ini = esc((String(who).replace(/[^A-Za-z一-鿿]/g, '')[0] || '\xB7').toUpperCase());
+    var tag = '小号「' + a.nick + '」' + (a.st === 'ok' ? '' : (a.st === 'no' ? ' · 还没通过' : ' · 申请中'));
+    return '<div class="sb-dmrow sb-altrow' + (ur ? ' unread' : '') + '" data-alt="' + esc(name) + '"><span class="sb-ava alt-rava">' + ini + '<i class="alt-mk">' + sbIcon('mask', 10) + '</i></span>' +
+      '<div class="sb-dmbody"><div class="sb-dmtop"><b>' + esc(who) + '<span class="alt-g">小号</span></b><em>' + esc((last && last.time) || '') + '</em></div>' +
+      '<div class="sb-dmtags alt-tags">' + esc(tag) + '</div>' +
+      '<div class="sb-dmlast">' + esc(last ? lastPreview(last) : '') + '</div></div>' + (ur ? '<span class="sb-badge">' + a.unread + '</span>' : '') + '</div>';
+  }
+  function altOrphanRows(shown) {
+    var seen = {}; (shown || []).forEach(function (n) { if (n && n.name) seen[n.name] = 1; });
+    return Object.keys(altAll()).filter(function (k) { return !seen[k] && altOf(k); }).sort(function (x, y) { return (altOf(y).ts || 0) - (altOf(x).ts || 0); }).map(altRowHtml).join('');
+  }
+  function bindAltRows(box) {
+    var rs = (box || root).querySelectorAll('.sb-altrow');
+    for (var i = 0; i < rs.length; i++) (function (r) { r.addEventListener('click', function () { var n = r.getAttribute('data-alt'); if (n && altOf(n)) openAltChat(n); }); })(rs[i]);
+  }
 
   // 评论区每条后面挂的「💌 私信」（从 SD 版移植）：只带下标（帖子ts + 第几条），名字里有引号也弄不坏 attribute
   function cmtDmBtn(kind, ts, ci) {
@@ -10643,7 +11061,8 @@
       });
       if (npc.persistent && !npc.isGroup) { npc.dm_history = []; npc.last_message = ''; npc.unread = 0; npc.engaged = false; npc.muted = true; }
       else if (state && state.npcs) delete state.npcs[name];
-      if (!npc.isGroup) pkForget(name);   // 📱 查岗：翻过 TA 的那一份一起删
+      if (!npc.isGroup) pkForget(name);
+      if (!npc.isGroup && !npc.persistent) altForget(name);   // 🎭 人从通讯录里删掉了：小号跟着删（固定联系人只清记录，小号留着）   // 📱 查岗：翻过 TA 的那一份一起删
       SBemit('sb_updated');   // 让注入摘要也同步刷新（被删的对话不再回灌主线）
       SBemit('sb_scrub_floor', { name: name });   // 整段聊天删了 → 楼层里TA的誊抄段落全部擦掉
       closeChat();
@@ -10854,6 +11273,7 @@
           '<button data-pa="pay">💸 转账给TA（从你钱包扣）</button>' +
           '<button data-pa="link">🔗 发链接（科普帖/账单/商品）</button>';
       }
+      if (!isGrp && !isSE) mh += altMenuHtml(name);   // 🎭 小号（S.、L.、暮星来的人：altMenuHtml 自己给空）
       if (!isGrp && !isSE) mh += '<button data-pa="game">🎲 邀请对方玩游戏</button>';   // 刀15
       mh += '<button data-pa="">✕ 算了</button>';
       menu.innerHTML = mh;
@@ -10955,6 +11375,8 @@
           });
         }
         else if (act === 'link') openLinkMenu();
+        else if (act === 'alt') altEnter(name);   // 🎭
+        else if (act === 'altdel') altDelete(name);
       });
       _msgMenu = menu;
     });
@@ -12436,7 +12858,8 @@
     if (_onTaxReady) { var cb = _onTaxReady; _onTaxReady = null; cb(); }
   });
   SBon('sb_call_result', onCallResult);   // 📞
-  SBon('sb_peek_result', pkOnResult);   // 📱 查岗：TA 的手机翻好了 / 没翻成
+  SBon('sb_peek_result', pkOnResult);
+  SBon('sb_alt_result', altOnResult);   // 🎭 小号：TA 回了 / 没回成   // 📱 查岗：TA 的手机翻好了 / 没翻成
   // 测试台用：页面上事先放了 __peekTestHook 才把几个内部函数递出去（真酒馆里没有，这一行什么都不做）
   try { if (typeof VIEW.__peekTestHook === 'function') VIEW.__peekTestHook({ parse: pkParse, fit: pkFit, kind: pkKind, people: pkPeople, bubbles: pkBubbles, state: function () { return _pk; }, app: PK_APP }); } catch (e) {}
   SBon('sb_dm_failed', function (msg) {
@@ -12556,7 +12979,8 @@
       _seenThem = {}; _grpAutoFired = {}; _grpPick = {}; _grpCands = []; _impResults = []; _pendingTrs = {};
       _onTaxReady = null; _bookPending = null; _windfall = 0; _expShow = []; _calMonthOffset = 0; _msel = null;
       clearTimeout(_sw.to); _sw.busy = false; _sw.open = ''; _sw.match = null; _sw.anim = false; _sw.drag = false; _sw.back = ''; _sw.fresh = false; _sw.lim = ''; _sw.mode = ''; _sw.failDay = 0;   // 🃏 交友 app：上一个聊天的「在找人」「配上了」不带过来
-      pkReset();   // 📱 查岗：上一个聊天的「正在翻」「没翻成」不带过来（翻过的存档跟着聊天走）
+      pkReset();
+      altReset();   // 🎭 小号：上一个聊天的「在等回」「没回成」不带过来（小号的存档跟着聊天走）   // 📱 查岗：上一个聊天的「正在翻」「没翻成」不带过来（翻过的存档跟着聊天走）
       plRequested = false;   // 新聊天没歌单就请求一次（和刚载入脚本一样）
       currentPage = null; currentChatName = null;
       try { chatEl.style.display = 'none'; chatEl.innerHTML = ''; root.style.display = ''; } catch (e) {}

@@ -862,7 +862,8 @@ function pruneContacts(sb) {
   var npcs = sb.npcs || {};
   var all = [];
   // 置顶=玩家亲手保护，清理免疫；👥 群也免疫——群是玩家自己拉的/管家拉进去的线程，被静悄悄清掉等于凭空解散
-  for (var k in npcs) { if (npcs.hasOwnProperty(k) && !npcs[k].pinned && !npcs[k].isGroup) all.push(k); }
+  // 🎭 开了小号的人也不清：清掉人，小号就跟着悄悄没了（小号存在 sb.alt[名字]，不在 sb.npcs 里）
+  for (var k in npcs) { if (npcs.hasOwnProperty(k) && !npcs[k].pinned && !npcs[k].isGroup && !(sb.alt && sb.alt[k])) all.push(k); }
   if (all.length <= MAX_CONTACTS) return;
   all.sort(function (a, b) {
     var ea = npcs[a].engaged ? 1 : 0, eb = npcs[b].engaged ? 1 : 0;
@@ -5844,6 +5845,201 @@ async function handlePeek(p) {
   } finally { _peekBusy = false; }
 }
 eventOn('sb_request_peek', handlePeek);
+
+// ══════════════════════════════════════════════════════════════════════
+// 🎭 小号（2026-12-09）：玩家换一个陌生网友的身份，加通讯录里的人
+// ══════════════════════════════════════════════════════════════════════
+// 面板发 sb_request_alt {nonce, name, op:'hello'|'chat', hi} → 这里读 sb.alt[name]（网名、被拒记录、和网友的聊天），拼提示词、调一次模型
+//   → 回 sb_alt_result {nonce, name, op, ok:true, pass, why, msgs:[{type, content, zh}]}（pass / why 只有 hello 才有）
+//   或 {nonce, name, op, ok:false, kind, msg}，kind：busy / nocontact / noalt / nodata / empty / refused / error。存档在面板落。
+// 提示词里 TA 只把对面当成网名叫 X 的陌生网友：不带大号的私信、通话、玩家的档案和人设、遥控、备注；
+//   TA 的人设和最近的正文只当 TA 自己的生活，里面玩家的名字（和「User」这个代称）换成 ALT_ACQ（TA 认识的一个人，和这个网友对不上号）。
+// 小号的聊天不进 sb.npcs：这里不注入、不写楼层、不写隐形手机记录，正文和 S. 都不知道。
+// 消息只认文字 / 表情包 / 照片 / 语音；模型写了转账、红包、礼物这几种，整行不收。提示词用引导写法，不列禁令。
+var ALT_WORLD = '2026 年的纽约曼哈顿，sugar 圈：金主、sugar baby、介绍人、助理和管家都在同一张网里，钱按美元算。';
+var ALT_ACQ = '那个熟人';
+var ALT_HIST_N = 120;           // 带多少条和网友的聊天
+var _altBusy = false;
+function altReEsc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+// 玩家在这局里的名字（酒馆人设名、建档页的中英文名）：小号的提示词里一个都不出现
+function altUserNames(sb) {
+  var u = {}; try { u = tavernPersona() || {}; } catch (e) {}
+  var p = (sb && sb.profile) || {}, out = [];
+  [u.name, p.name_cn, p.name_en, p.name].forEach(function (x) { x = String(x == null ? '' : x).trim(); if (x.length >= 2 && out.indexOf(x) === -1) out.push(x); });
+  return out.sort(function (a, b) { return b.length - a.length; });
+}
+function altScrub(s, names) {
+  s = String(s == null ? '' : s);
+  (names || []).forEach(function (n) {
+    s = /^[\x00-\x7f]+$/.test(n) ? s.replace(new RegExp('\\b' + altReEsc(n) + '\\b', 'g'), ALT_ACQ) : s.split(n).join(ALT_ACQ);
+  });
+  s = s.replace(/\{\{user\}\}/gi, ALT_ACQ).replace(/\bUser\b/g, ALT_ACQ);
+  var cjk = '[\\u3000-\\u303f\\u3400-\\u9fff\\uff00-\\uffef]';   // 英文名换成中文以后，夹在中文中间的空格收掉
+  return s.replace(new RegExp('(' + cjk + ') (' + ALT_ACQ + ')', 'g'), '$1$2').replace(new RegExp('(' + ALT_ACQ + ') (?=' + cjk + ')', 'g'), '$1');
+}
+// TA 是谁：和通话同一个来源里只关于 TA 自己的那几样（声音卡、世界书档案、旧识档案、身份标签、简介、交友 app 的底牌）
+async function altPersona(sb, name, npc, names) {
+  var out = [];
+  if (VOICES[name]) out.push('【声音】' + VOICES[name]);
+  if (NPC_WB_KEY[name]) { var d = await wbContent(NPC_WB_KEY[name], ''); if (d) out.push('【完整档案】\n' + String(d)); }
+  if (npc.imported) {
+    if (npc.voice) out.push('【声音】' + String(npc.voice));
+    if (npc.dossier) out.push('【完整档案】\n' + String(npc.dossier));
+    if (npc.dm_style) out.push('【私信习惯】' + String(npc.dm_style));
+  }
+  if (!npc.persistent && npc.archetype) out.push('【身份标签】' + String(npc.archetype));
+  if (npc.bio) out.push('【已知背景】' + String(npc.bio));
+  if (npc.swp && swDeepHas(npc)) out.push('【底牌（只给你构思用）】\n' + swDeepText(npc.swDeep));
+  return altScrub(out.join('\n'), names);
+}
+function altNoSticker(name) { return NO_STICKER.test(name); }
+// 和网友的这段聊天 → 一行一行（加好友那几行灰字是玩家这边的说法，给 TA 看的换成 TA 这边的）
+function altHistText(name, a) {
+  var nick = '「' + a.nick + '」';
+  return (Array.isArray(a.h) ? a.h : []).slice(-ALT_HIST_N).map(function (m) {
+    if (!m) return '';
+    if (m.rq) return '（' + (m.no ? name + '没通过' + nick + '的好友申请' + String(m.content || '').replace(/^[^：]*/, '') : name + '通过了' + nick + '的好友申请') + '）';
+    if (m.type === 'system') return '';
+    var who = m.sender === 'USER' ? nick : name, c = String(m.content || '');
+    if (m.type === 'sticker') return who + '：[表情包] ' + c;
+    if (m.type === 'image') return who + '：[照片] ' + c;
+    if (m.type === 'voice') return who + '：[语音] ' + c;
+    return who + '：' + c;
+  }).filter(Boolean).join('\n');
+}
+function altPrompt(sb, name, a, persona, plot, op, hi) {
+  var hello = op === 'hello', nick = a.nick, day = (sb.game && sb.game.day) || 1;
+  var noStk = altNoSticker(name);
+  var sys = [
+    '你正在扮演这个故事里的「' + name + '」。' + ALT_WORLD,
+    hello ? '有个陌生人在手机上申请加' + name + '为好友。' : name + '正在手机上和一个网上认识的陌生网友私聊。',
+    '',
+    '【' + name + '的人物档案】',
+    persona || '照' + name + '在剧情里的样子写。',
+    '',
+    plot ? '【' + name + '最近的生活（主线剧情）】这是' + name + '自己的生活背景，' + name + '只知道自己在场的部分；这个网友不知道这些。文中的「' + ALT_ACQ + '」是' + name + '生活里认识的一个人。\n' + plot + '\n' : '',
+    '【现在】' + gameDayToMD(day, sb) + ' ' + gameDayToWeekday(day, sb) + ' ' + nowTime() + '（时间感以此为准：深夜像深夜，清晨像清晨）',
+    '',
+    '【对面是陌生网友】',
+    '- ' + (hello ? '来加' : '在和') + name + (hello ? '好友' : '聊天') + '的是一个网名叫「' + nick + '」的陌生网友。' + name + '不知道对方是谁、没见过面，不知道对方长什么样、叫什么、做什么、在哪里。',
+    '- 照对陌生人的分寸来，按' + name + '自己的性格：警惕、冷淡、敷衍、好奇、调情都行，像真人对网上刚认识的人那样，熟一点才肯多说。',
+    '- 只用网名「' + nick + '」称呼对方。对方没说过的名字、身份、经历，' + name + '一概不知道，也不替对方说出来。',
+    '- 网友要是自己说出了只有熟人才知道的事，' + name + '会起疑、会追问对方怎么知道的。',
+    '- 网上刚认识的两个人，钱不在这段对话里：' + name + '发的只有文字、表情包、照片和语音，不发转账、红包和礼物。'
+  ];
+  if (hello) {
+    var rj = Array.isArray(a.rj) ? a.rj : [];
+    if (rj.length) {
+      sys.push('', '【「' + nick + '」之前加过' + name + '，' + name + '记得自己拒过】');
+      rj.forEach(function (x, i) { sys.push('- 第 ' + (i + 1) + ' 次：验证消息「' + String((x && x.hi) || '') + '」，' + name + '没通过' + (x && x.why ? '，回了一句「' + x.why + '」' : '')); });
+      sys.push('拒过还来加：通不通过照' + name + '的性子来，有人更烦，有人反倒好奇。');
+    }
+    sys.push('', '【输出规则】',
+      '- 第一行只写「通过」或「不通过」：照' + name + '的性子、此刻的处境和这句验证消息决定',
+      '- 不通过：第二行写' + name + '回给对方的一句话，短短一句，用' + name + '自己的口气',
+      '- 通过：从第二行起写' + name + '发给对方的头一两句（0～3 条，每条一行，像真人打字）',
+      '- 只写这些行，前后不加说明');
+  } else {
+    sys.push('', '【和「' + nick + '」的聊天记录】（越往后越新）', altHistText(name, a) || '（刚加上好友，还没说过话）',
+      '', '【输出规则】',
+      '- 只写' + name + '这一次发出的新消息，1～4 条，按情绪和话题自然增减，每条一行，只写消息内容',
+      '- 像真人打字：短句，不复述对方的话',
+      noStk ? '- 想发照片时单独一行写 [照片] 照片里是什么；发语音写 [语音] 说了什么'
+        : '- 想发表情包时单独一行写 [表情包] 表情包名（表情包名一字不差取自下面的清单）；发照片写 [照片] 照片里是什么；发语音写 [语音] 说了什么',
+      '- 说英文的人：每条末尾用 § 接这一条的中文翻译（人名、店名、品牌保留英文）；说中文的不加 §',
+      '- 不写名字前缀、时间戳、旁白动作和括号里的心理描写');
+    if (!noStk) sys.push('', '【表情包清单】' + STICKER_NAMES.join('、'));
+  }
+  var instr = hello ? '「' + nick + '」申请加' + name + '为好友，验证消息：「' + String(hi || '你好') + '」。照输出规则写' + name + '的决定。'
+    : '写' + name + '接下来发给「' + nick + '」的消息。';
+  return { sys: sys.filter(function (x, i, arr) { return x !== '' || (i > 0 && arr[i - 1] !== ''); }).join('\n').trim(), instr: instr };
+}
+// 回来的字 → 一行一条：去掉思考块、<content> 壳、代码框、名字前缀和列表符号
+function altLines(raw, name) {
+  var t = stripThink(String(raw == null ? '' : raw)).replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  var cm = t.match(/<content\b[^>]*>([\s\S]*?)(?:<\/content\s*>|$)/i); if (cm && /\S/.test(cm[1])) t = cm[1];
+  t = t.replace(/^\s*```[^\n]*$/gm, '');
+  var pre = new RegExp('^\\s*(?:\\*\\*)?' + altReEsc(name) + '(?:\\*\\*)?\\s*[:：]\\s*');
+  return t.split('\n').map(function (l) { return l.replace(pre, '').replace(/^\s*[-•·]\s+/, '').trim(); }).filter(Boolean);
+}
+// 一行 → 一条消息；钱和礼物那几种、旁白、认不出的表情包：不收
+function altMsgOf(l, name) {
+  var type = 'text', body = l, m;
+  if ((m = l.match(/^[^|\n]{0,40}\|\s*(text|sticker|image|voice|transfer|redpacket|gift|toy|skin|claim|location)\s*\|\s*([\s\S]*)$/i))) { type = m[1].toLowerCase(); body = m[2]; }   // 照私信的「名字|类型|内容」抄过来的
+  else if ((m = l.match(/^<bqb>\s*([\s\S]+?)\s*<\/bqb>$/i))) { type = 'sticker'; body = m[1]; }
+  else if ((m = l.match(/^[\[【［]\s*(表情包?|贴图|照片|图片|语音|转账|红包|礼物|定位)\s*[\]】］]\s*[:：]?\s*([\s\S]*)$/))) {
+    type = { '表情': 'sticker', '表情包': 'sticker', '贴图': 'sticker', '照片': 'image', '图片': 'image', '语音': 'voice' }[m[1]] || 'money'; body = m[2];
+  }
+  if (['text', 'sticker', 'image', 'voice'].indexOf(type) === -1) return null;
+  body = String(body || '').trim();
+  if (type === 'sticker') { if (altNoSticker(name)) return null; var sn = normStickerName(body); return sn ? { type: 'sticker', content: sn } : null; }
+  if (/^[（(][^）)]*[）)]$/.test(body)) return null;   // 整行是括号里的旁白
+  var zh = '', si = body.lastIndexOf('§');
+  if (si !== -1) { zh = body.slice(si + 1).trim(); body = body.slice(0, si).trim(); }
+  var qm = body.match(/^[「“"]([\s\S]+)[」”"]$/); if (qm) body = qm[1].trim();   // 整句外面包了一对引号
+  if (!body) return null;
+  var out = { type: type, content: body.slice(0, type === 'text' ? 600 : 300) };
+  if (zh && zh !== body) out.zh = zh.slice(0, 600);
+  return out;
+}
+function altParse(raw, name, op) {
+  var ls = altLines(raw, name);
+  if (op !== 'hello') return { msgs: ls.map(function (l) { return altMsgOf(l, name); }).filter(Boolean).slice(0, 5) };
+  if (!ls.length) return { msgs: [] };
+  var d0 = ls[0].replace(/^[\s【\[（(「“"*#]+/, ''), no = /^(不通过|不同意|拒绝|没通过|未通过)/.test(d0), why = '';
+  if (no) why = String(d0.replace(/^(不通过|不同意|拒绝|没通过|未通过)[\s】\]）)」”"*]*[:：，,。]?\s*/, '') || ls[1] || '').replace(/^[「『“"]+|[」』”"]+$/g, '').replace(/§[\s\S]*$/, '').trim().slice(0, 40);
+  else if (/^(通过|同意|接受)/.test(d0)) {
+    var rest = d0.replace(/^(通过|同意|接受)[\s】\]）)」”"*]*[:：，,。]?\s*/, '');
+    if (rest) ls[0] = rest; else ls.shift();
+  }
+  return { pass: !no, why: why, msgs: no ? [] : ls.slice(0, 3).map(function (l) { return altMsgOf(l, name); }).filter(Boolean) };
+}
+async function handleAlt(p) {
+  var nonce = p && p.nonce, name = String((p && p.name) || '').trim(), op = p && p.op === 'hello' ? 'hello' : 'chat';
+  function done(o) { try { eventEmit('sb_alt_result', Object.assign({ nonce: nonce, name: name, op: op }, o)); } catch (e) {} }
+  function fail(kind, msg) { done({ ok: false, kind: kind, msg: msg || '' }); }
+  if (!nonce) return;
+  if (_altBusy) { fail('busy'); return; }
+  _altBusy = true;
+  var g0 = swDeepEpoch();
+  try {
+    var vars = getVariables({ type: 'chat' }), sb = vars && vars.sb;
+    if (!sb) { fail('nodata'); return; }
+    var npc = sb.npcs && sb.npcs[name];
+    if (!npc || npc.isGroup || npc.vesper || name === 'SugarElite™' || name === 'L.') { fail('nocontact'); return; }
+    var a = sb.alt && sb.alt[name];
+    if (!a || !a.nick) { fail('noalt'); return; }
+    var names = altUserNames(sb);
+    var persona = await altPersona(sb, name, npc, names);
+    var plot = altScrub(await recentPlot(), names);
+    var pr = altPrompt(sb, name, a, persona, plot, op, String((p && p.hi) || ''));
+    var ordered = [{ role: 'system', content: pr.sys }];
+    try { eventEmit('sb_status', '🎭 小号：等 ' + name + ' 回…'); } catch (e) {}
+    var raw = null, cfg = getApiCfg();
+    if (cfg) {
+      try { raw = await callIndependent(cfg, ordered, pr.instr); }   // 不传 max_tokens
+      catch (e) { notifyFail('独立API失败(' + ((e && e.message) || e) + ')，回退主API'); raw = null; }
+    }
+    if (raw == null) {
+      await waitForSlot();
+      raw = await phoneGenRaw({ user_input: pr.instr, should_silence: true, max_chat_history: 0, ordered_prompts: ordered });
+    }
+    if (g0 !== swDeepEpoch()) { console.log('[SB-NYC v4] alt: 等回音的时候换了聊天，这一次不交回去'); return; }
+    var text = String(typeof raw === 'string' ? raw : (raw && raw.content) || '');
+    var bare = stripThink(text).trim();
+    if (!bare) { console.warn('[SB-NYC v4] alt: empty output', raw); fail('empty'); return; }
+    if (vesperLooksRefused(bare)) { console.warn('[SB-NYC v4] alt refused:', bare); fail('refused', bare.slice(0, 80)); return; }
+    var r = altParse(text, name, op);
+    if (op === 'chat' && !r.msgs.length) { console.warn('[SB-NYC v4] alt: 没认出消息，原始输出：\n' + text); fail('empty'); return; }
+    done({ ok: true, pass: !!r.pass, why: r.why || '', msgs: r.msgs });
+    console.log('[SB-NYC v4] alt ok: ' + name + ' (' + op + (op === 'hello' ? (r.pass ? ', 通过' : ', 不通过') : '') + ', ' + r.msgs.length + ' 条)');
+  } catch (e) {
+    var em = String((e && e.message) || e);
+    console.warn('[SB-NYC v4] alt failed', e);
+    fail('error', em);
+  } finally { _altBusy = false; }
+}
+eventOn('sb_request_alt', handleAlt);
 
 
 
